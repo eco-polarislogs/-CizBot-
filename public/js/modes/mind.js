@@ -1,0 +1,122 @@
+// Aklındakini çiz: oyun bir kelime önerir ya da oyuncu kendi aklındakini çizer; robot sorar ve tahmin eder.
+import { app, go, later } from '../app.js';
+import { $, LEVELS, TUNE, beep, brain, cards, dialog, rule, say, sinceSaid, tally } from '../ui.js';
+import { paper, toGallery, wipe } from '../paper.js';
+import { FX } from '../effects.js';
+import { BOT } from '../robot.js';
+import { guess, inkLength, words } from '../brain.js';
+import { asQuestion, pick, save, store } from '../store.js';
+
+const TRIES = 4;
+const CLUES = [['h', 'Bir hayvan mı?'], ['y', 'Yenir mi, içilir mi?'], ['t', 'Bir taşıt mı?']];
+const DULL = new Set(['Tablo', 'Dikiş', 'Hokey diski', 'Yoga', 'Hız treni', 'Tavan vantilatörü', 'Çin Seddi', 'Priz']); // önerilmeyecekler
+let g; // turun durumu
+
+function offer() {
+  g.phase = 'offer';
+  $('done').hidden = $('clear').hidden = true;
+  g.word = pick(words.map((_, i) => i).filter(i => i !== g.word && !DULL.has(words[i].ad)));
+  rule('Ne çizeceksin?');
+  say(pick(['Önerimi beğenmezsen değiştir ya da aklından bir şey tut.', 'Seçim senin. Ben bakmıyorum!']), 'hide');
+  cards([`${words[g.word].ad} çiz`, 'Başka kelime öner', 'Kendi aklımdakini çizeceğim'], 'wide');
+}
+
+function drawing(own) {
+  if (own) g.word = null;
+  g.phase = 'draw';
+  $('done').hidden = $('clear').hidden = false;
+  rule(own ? 'Aklındakini çiz' : `Kelimen: ${words[g.word].ad}`);
+  cards(own ? [] : ['Vazgeçtim, kelimeyi değiştir'], 'wide');
+  say(own ? 'Aklından bir şey tut, söyleme! Sadece çiz.' : 'Çiz bakalım. Kelimeyi görmedim, söz!', 'idle');
+}
+
+function think() {
+  g.phase = 'think';
+  g.t0 = performance.now();
+  $('done').hidden = $('clear').hidden = true;
+  cards([]);
+  rule(`Çizbot düşünüyor, ${g.tries + 1}. tahmin`);
+  BOT.mood('think');
+}
+
+function propose(i) {
+  g.guess = i;
+  g.phase = 'answer';
+  say(`${g.tries === TRIES - 1 ? 'Son hakkım! ' : ''}Bu ${asQuestion(words[i].ad)}`, 'idle');
+  rule(`Tahmin ${g.tries + 1}/${TRIES}. Dürüst ol!`);
+  cards(['Evet, bildin!', 'Hayır, bilemedin'], 'wide');
+  beep(520, 660);
+}
+
+function wrong() {
+  if (g.guess === g.word) { // önerilen kelimede hile yapılamaz
+    say(`Hey! Kelimen ${words[g.word].ad} değil miydi? Dürüst ol!`, 'win');
+    return later(1500, () => over(true));
+  }
+  g.no.add(g.guess);
+  if (++g.tries >= TRIES) return over(false);
+  if (g.only || g.clue >= CLUES.length) { say('Tüh! Tekrar bakayım.'); return think(); }
+  g.phase = 'clue';
+  say(`Tüh! O zaman bir ipucu: ${CLUES[g.clue][1]}`, 'think');
+  rule('Çizbot ipucu istiyor');
+  cards(['Evet', 'Hayır'], 'wide');
+  beep(300);
+}
+
+function over(robotWon) {
+  g.phase = 'over';
+  cards([]);
+  rule('');
+  if (robotWon) {
+    save.bots++;
+    say(`${words[g.guess].ad}! Aklını okudum.`, 'win');
+    beep(...TUNE.win);
+  } else {
+    save.humans++;
+    toGallery(g.word === null ? 'Çizbot bilemedi' : words[g.word].ad);
+    say('Pes ediyorum! Bilemedim.', 'lose');
+    beep(...TUNE.lose);
+    FX.party();
+  }
+  store();
+  tally();
+  later(2200, () => dialog(robotWon ? 'Çizbot bildi!' : 'Robotu yendin!',
+    robotWon ? `${words[g.guess].ad}, ${g.tries + 1}. tahminde. Daha zor bir şey çizebilir misin?` : `${TRIES} tahminde bilemedi. Çizimin aşağıdaki müzeye eklendi.`,
+    'Bir daha çiz', () => go(mind), true));
+}
+
+export const mind = {
+  name: 'mind',
+  enter(own = false) {
+    g = { word: null, no: new Set(), tries: 0, clue: 0, only: '', not: '' };
+    wipe();
+    own ? drawing(true) : offer();
+  },
+  canDraw: () => g.phase === 'draw',
+  onClear: () => wipe(),
+  finish() {
+    if (g.phase !== 'draw') return;
+    paper.pen = null;
+    inkLength(paper.strokes) < 200 ? say('Bu kadarı çok az, biraz daha çiz.') : think();
+  },
+  choose(i) {
+    if (g.phase === 'offer') { if (i === 1) offer(); else drawing(i === 2); }
+    else if (g.phase === 'draw' && g.word !== null) { wipe(); offer(); }
+    else if (g.phase === 'answer') { i ? wrong() : over(true); }
+    else if (g.phase === 'clue') {
+      const kind = CLUES[g.clue++][0];
+      i ? (g.not += kind) : (g.only = kind);
+      think();
+    }
+  },
+  frame(now) {
+    if (g.phase !== 'think' || now - (g.last ?? 0) < 130) return;
+    g.last = now;
+    const ids = words.map((_, i) => i).filter(i => !g.no.has(i) && !g.not.includes(words[i].tur) && (!g.only || words[i].tur === g.only));
+    const focus = Math.min(1, (now - g.t0) / (LEVELS[save.level].mind * (g.tries ? 0.6 : 1)));
+    const list = guess(ids, focus, now);
+    brain(list.slice(0, 4).map(([i, p]) => [words[i].ad, p]));
+    if (focus === 1) propose(list[0][0]);
+    else if (sinceSaid() > 1700) say(pick(['Hmm...', 'Dur, söyleme!', 'Bir saniye...', 'Çok ilginç bir çizim.', 'Beynim ısınıyor...']));
+  },
+};

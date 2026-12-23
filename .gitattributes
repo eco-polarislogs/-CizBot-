@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.woff2 binary
+public/vendor/* linguist-vendored
+public/model/model.json linguist-generated -diff

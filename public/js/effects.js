@@ -1,0 +1,6 @@
+// Kıvılcım ve konfeti
+export const FX=(()=>{const c=document.getElementById('fx'),x=c.getContext('2d'),q=[];let on=0;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function step(){x.clearRect(0,0,c.width,c.height);for(let i=q.length;i--;){const p=q[i];p.l-=p.d;p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.vx*=.985;p.r+=p.w;if(p.l<=0||p.y>c.height+30){q.splice(i,1);continue}x.save();x.translate(p.x,p.y);x.globalAlpha=Math.min(1,p.l*2);x.fillStyle=p.c;if(p.k){x.rotate(p.r);x.scale(1,Math.cos(p.r*2.3));x.fillRect(-p.s,-p.s*.6,p.s*2,p.s*1.2)}else{x.beginPath();x.arc(0,0,p.s*p.l,0,7);x.fill()}x.restore()}if(q.length)requestAnimationFrame(step);else on=0}
+const go=()=>{if(!on){on=1;c.width=innerWidth;c.height=innerHeight;requestAnimationFrame(step)}},rn=(a,b)=>a+Math.random()*(b-a),K=['#2b4bf2','#ff3d8b','#ffd21f','#7b4dff','#19c37d'];
+return{spark(X,Y){if(calm||q.length>400)return;for(let i=0;i<2;i++)q.push({x:X,y:Y,vx:rn(-1.6,1.6),vy:rn(-2,.6),g:.07,l:1,d:.035,s:rn(2,5),c:K[Math.random()*5|0],r:0,w:0});go()},
+party(){if(calm)return;for(const s of[0,1])for(let i=0;i<110;i++)q.push({k:1,x:s*innerWidth,y:innerHeight*.75,vx:(s?-1:1)*rn(3,19),vy:rn(-21,-7),g:.36,l:2.4,d:.013,s:rn(5,10),c:K[Math.random()*5|0],r:rn(0,6),w:rn(-.2,.2)});go()}}})();

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Çizbot</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg id="sky" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <g class="paint">
+    <path d="M-60 600Q50 570 30 690T-20 840" stroke="#ffd23f"/><path d="M1240 -40Q1220 90 1330 110T1420 220" stroke="#ff5c8a"/>
+    <path d="M1130 800Q1180 690 1290 730T1420 660" stroke="#56c7ff"/><path d="M560 -30Q640 40 730 -30" stroke="#36e0a6"/><path d="M-30 110Q50 130 20 210" stroke="#ff8a5c"/>
+  </g>
+  <g class="doodle"><path d="M30 440l22-46 22 46-48-29h52z"/></g><g class="doodle"><path d="M1290 330a34 34 0 1 0 28 52 27 27 0 1 1-28-52z"/></g>
+  <g class="doodle"><path d="M640 742q34-34 74 0q-40 34-74 0l-22-20v40z"/></g><g class="doodle"><path d="M1240 560v-44l32-28 32 28v44zM1262 560v-24h20v24"/></g>
+</svg>
+<main>
+  <header>
+    <h1>Çizbot</h1>
+    <div id="tally"><span>İnsanlık <b id="humans">0</b></span><span>Çizbot <b id="bots">0</b></span></div>
+  </header>
+  <div class="stage">
+    <section>
+      <div class="paper">
+        <canvas id="canvas" width="1600" height="1200" aria-label="Çizim alanı"></canvas>
+        <div id="hint"><span>Aklından bir şey tut, buraya çiz!</span></div>
+        <div id="count" hidden><p>Kartları oku!</p><b>3</b></div>
+        <div id="rule"></div><div id="points" hidden></div><div id="time"></div>
+      </div>
+      <div id="cards" hidden></div>
+      <div id="modes">
+        <button id="mind"><strong>Aklındakini çiz</strong>Çizbot tahmin etsin</button>
+        <button id="quiz"><strong>Çizbot çiziyor</strong>Sen bil, puan topla</button>
+        <button id="duel"><strong>Aynı bilgisayarda</strong>2 kişi, robota karşı</button>
+        <button id="online"><strong>Ayrı cihazlarda</strong>Aynı Wi-Fi, 2-8 kişi</button>
+      </div>
+      <div class="bar">
+        <button class="go" id="done" hidden>Bitirdim, tahmin et!</button>
+        <button id="clear" hidden>Temizle</button><button id="quit" hidden>Ana sayfa</button>
+        <button id="level"></button><button id="sound" aria-pressed="true">Ses açık</button><button id="full">Tam ekran</button>
+      </div>
+    </section>
+    <aside>
+      <p id="say" aria-live="polite">Merhaba!</p>
+      <div id="bot" aria-hidden="true"></div>
+      <div id="brain"></div>
+      <ol id="board" hidden></ol>
+    </aside>
+  </div>
+  <section id="wall"><h2>Robotu yenenler müzesi</h2><p id="empty">Henüz boş. Çizbot'un bilemediği çizimler burada sergilenir. İlk sen ol!</p><div id="gallery"></div></section>
+</main>
+<dialog id="dialog"><h2 id="dTitle"></h2><p id="dText"></p><button class="go" id="dOk"></button> <button id="dHome">Ana sayfa</button></dialog>
+<dialog id="lobby">
+  <form id="enter">
+    <h2>Ayrı cihazlarda oyna</h2>
+    <p>Bir kişi oda açar, diğerleri 4 haneli kodla katılır.</p>
+    <label>Adın<input id="name" maxlength="14" autocomplete="off" required></label>
+    <label>Oda kodu (katılmak için)<input id="code" inputmode="numeric" maxlength="4" pattern="\d{4}" autocomplete="off" placeholder="1234"></label>
+    <p id="error" role="alert"></p>
+    <button class="go" id="join" type="submit">Oda aç</button> <button type="button" id="back">Vazgeç</button>
+  </form>
+  <div id="room" hidden>
+    <h2>Oda <b id="roomCode"></b></h2>
+    <p id="notice" role="status"></p>
+    <div class="invite"><img id="qr" alt="Odaya katılma QR kodu" width="150" height="150"><p>Diğer cihazda aynı Wi-Fi'ye bağlan, tarayıcıya şunu yaz:<strong id="address"></strong></p></div>
+    <ul id="people"></ul>
+    <button class="go" id="go">Başlat</button> <button id="leave">Odadan çık</button>
+  </div>
+</dialog>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
