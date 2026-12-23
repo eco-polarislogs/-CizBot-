@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Çizbot</title>
 <meta name="description" content="İnsanlık mı, yapay zekâ mı? Çiz, bil ve Çizbot'u yen.">
 <meta name="theme-color" content="#0a1638">
@@ -109,7 +109,7 @@
     <label>Adın<input id="name" maxlength="14" autocomplete="off" enterkeyhint="done"></label>
     <label>Oda kodu (katılmak için)<input id="code" inputmode="numeric" maxlength="4" pattern="\d{4}" autocomplete="off" placeholder="1234"></label>
     <p id="error" role="alert"></p>
-    <button class="go" id="join" type="submit">Oda aç</button> <button type="button" id="back">Vazgeç</button>
+    <button class="go" id="join" type="submit" autofocus>Oda aç</button> <button type="button" id="back">Vazgeç</button>
   </form>
   <div id="room" hidden>
     <h2>Oda <b id="roomCode"></b></h2>

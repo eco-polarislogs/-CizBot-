@@ -91,7 +91,7 @@ function render(next) {
   $('emotes').hidden = false;
   $('clear').hidden = !drawing();
   $('smoke').hidden = !drawing() || s.smoked || s.robot.done;
-  $('flag').hidden = s.phase !== 'draw' || me;
+  $('flag').hidden = s.phase !== 'draw' || me || s.last || s.players.some(p => p.id === s.me && p.done);
   // Robot kartları karıştırdıysa dizilim değişir
   const moved = s.phase === 'draw' && !me && before?.cards.join() !== s.cards.join();
   if (changed) {

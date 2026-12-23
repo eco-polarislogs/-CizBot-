@@ -40,7 +40,7 @@ $('cards').onclick = e => { const b = e.target.closest('button'); if (b) app.mod
 const root = document.documentElement, touch = matchMedia('(pointer:coarse)').matches;
 const isFull = () => Boolean(document.fullscreenElement);
 /** Telefonda ilk oyunla birlikte tam ekrana geçer */
-function enterFull() { if (touch && !isFull()) root.requestFullscreen?.().catch(() => {}); }
+function enterFull() { if (touch && !isFull()) { app.fullAt = performance.now(); root.requestFullscreen?.().catch(() => { app.fullAt = -1e9; }); } }
 function options() {
   $('level').replaceChildren(...LEVELS.map((l, i) => {
     const b = document.createElement('button');

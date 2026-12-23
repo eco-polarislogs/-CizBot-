@@ -110,8 +110,9 @@ dialog::backdrop{background:#061029d9}dialog h2{font-size:clamp(29px,6vmin,52px)
 label{display:block;text-align:left;font-weight:700;margin-bottom:12px}input{display:block;width:100%;height:54px;padding:0 16px;border:3px solid #9db1d3;border-radius:14px;font:700 21px "Baloo 2",sans-serif;color:var(--ink);background:#fff;user-select:text;-webkit-user-select:text}
 #error,#notice{color:#b3123f;font-weight:700}#error:empty,#notice:empty{display:none}#roomCode{color:var(--bot);letter-spacing:.06em}
 #room .ticket{margin-bottom:14px}#room .ticket img{width:128px}#room .ticket p{margin:0;font-size:16px}#room .ticket strong,#phone strong{font-size:20px;color:var(--bot);overflow-wrap:anywhere;display:block}
+#room #address{font-size:15px;white-space:nowrap}#room #go,#room #leave{display:block;width:100%}#room #go{min-height:58px;margin-bottom:16px;font-size:20px}
 #people{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:18px}#people li{padding:6px 18px;border-radius:99px;background:var(--sky);font-weight:700}
-#toast{position:fixed;z-index:40;top:calc(14px + env(safe-area-inset-top));left:50%;max-width:92vw;padding:11px 26px;border-radius:99px;background:var(--mint);color:var(--ink);font-weight:800;font-size:18px;translate:-50% -160%;transition:translate .4s cubic-bezier(.2,1.5,.4,1);pointer-events:none;box-shadow:var(--lift)}#toast.on{translate:-50% 0}
+#toast{position:fixed;z-index:40;top:calc(14px + env(safe-area-inset-top));left:50%;max-width:92vw;padding:11px 26px;border-radius:99px;background:var(--mint);color:var(--ink);font-weight:800;font-size:18px;translate:-50% -160%;visibility:hidden;transition:translate .4s cubic-bezier(.2,1.5,.4,1),visibility .4s;pointer-events:none;box-shadow:var(--lift)}#toast.on{translate:-50% 0;visibility:visible}
 
 /* ---- Nasıl oynanır ve QR penceresi ---- */
 #guide{width:min(760px,95vw)}#gSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}#gSteps li{display:grid;justify-items:center;align-content:start;gap:3px;padding:14px 10px;border-radius:22px;background:#d9e6fa;line-height:1.15;font-size:17px}#gSteps svg{width:100%;max-width:150px;stroke:none;stroke-linecap:round}#gSteps b{font-size:21px;font-weight:800}
@@ -151,6 +152,7 @@ label{display:block;text-align:left;font-weight:700;margin-bottom:12px}input{dis
   .online #cards.six button{min-height:clamp(42px,6.7dvh,72px)}
   #actions:has(#flag:not([hidden])){grid-area:fit;place-self:end;z-index:2;padding:0;margin:0 12px 26px}#actions #flag{min-height:34px;padding:4px 12px;font-size:13px;border-radius:99px;opacity:.9}
   .booth #feed{display:none}
+  #lobby{margin-top:max(3dvh,env(safe-area-inset-top))} /* klavye açılınca kutular görünür kalsın */
 }
 @media(max-aspect-ratio:1/1) and (min-height:790px){#game{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}}
 @media(max-aspect-ratio:1/1) and (max-width:700px){#invite{display:none}#hint{font-size:clamp(13px,4vw,19px);bottom:5%}#hint span{padding:5px 16px;white-space:nowrap}}

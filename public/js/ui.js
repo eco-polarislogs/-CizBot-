@@ -46,6 +46,8 @@ export function dealCards() {
 
 /** Kartlar açılır, herkes okusun diye geri sayılır, sonra oyun başlar */
 export function countdown(seconds, done, title = 'Kartları oku!') {
+  // Tam ekrana yeni geçildiyse tarayıcının uyarısı birkaç saniye alttaki kartları örter
+  if (performance.now() - (app.fullAt ?? -1e9) < 3000) seconds += 3;
   $('count').hidden = false;
   $('count').firstElementChild.textContent = title;
   dealCards();

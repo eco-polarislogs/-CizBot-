@@ -43,6 +43,7 @@ Kalan risk: Kapışma tek kişilikte cihazda çalışır. Kod bilen biri, insan�
 | S5 | 3B desteklenmiyor | Robotun yüzü düz olarak gösterilir, oyun çalışır | `robot.js` | Çözüldü |
 | S6 | Oyuncu standı bırakıp gider | 2 dakika dokunulmazsa menüye döner | `main.js` | Çözüldü |
 | S7 | Elektrik gider, skor silinir | Skor önce geçici dosyaya yazılır, sonra yerine konur | `world.js` | Çözüldü |
+| S13 | Gerçek telefon denemesinde (Galaxy S25, Chrome) bulunanlar: tam ekran uyarısı kartları örtüyor, klavye oda düğmesini kapatıyor, "Başlat" ile "Odadan çık" yer değiştiriyor | Tam ekrana geçişte geri sayım 3 saniye uzar, klavye kendiliğinden açılmaz, düğmelerin yeri sabit | `ui.js`, `index.html`, `style.css` | Çözüldü |
 | S12 | Ücretsiz sunucunun işlemcisi zayıf, robot ağır düşünür | Hesaplama WebAssembly ile 6 kat hızlandı. Desteklemeyen cihazda JavaScript sürümü çalışır | `net.js`, `training/conv.c` | Çözüldü |
 | S11 | Telefonda robot çok küçük, konuşma balonu görünmüyor | Dikey düzen baştan yazıldı: robot kâğıdın arkasından bakar, balonu yanındadır, kâğıt kalan yere göre büyür. 320x568'den 1366x768'e kadar denendi | `style.css` | Çözüldü |
 | S9 | Ziyaretçi QR'ı göremez ya da Wi-Fi'ya bağlanamaz | QR açılış ekranında durur. `wifi.txt` dosyası varsa Wi-Fi'ya bağlayan ikinci bir QR da çıkar | `main.js`, `readWifi()` | Çözüldü |
