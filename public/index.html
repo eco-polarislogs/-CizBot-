@@ -45,6 +45,7 @@
       <div id="hint"><span>Aklından bir şey tut, buraya çiz!</span></div>
       <div id="count" hidden><p></p><b></b></div>
       <div id="stamp" hidden></div>
+      <div id="palette" role="group" aria-label="Kalem rengi" hidden></div>
       <div id="rule"></div><div id="time"></div>
     </div></div>
     <div id="cards" hidden></div>
@@ -100,7 +101,7 @@
   <button class="go" data-close>Tamam</button>
 </dialog>
 
-<dialog id="guide"><h2 id="gTitle"></h2><ol id="gSteps"></ol><p id="gFoot"></p><button class="go" id="gOk"></button></dialog>
+<dialog id="guide"><h2 id="gTitle"></h2><ol id="gSteps"></ol><p id="gFoot"></p><h3 id="gAsk">Çizbot ne kadar zor olsun?</h3><div class="levels" id="gLevels"></div></dialog>
 
 <dialog id="phone"><h2>Telefonunla oyna</h2><div class="codes"><figure class="wifi" hidden><img class="wifiQr" alt="Wi-Fi ağına bağlanma QR kodu"><figcaption><b>1. Wi-Fi'ye bağlan</b><span class="wifiName"></span></figcaption></figure><figure><img id="phoneQr" alt="Oyunu açan QR kod"><figcaption><b id="phoneTitle">Oyunu aç</b><span id="phoneUrl"></span></figcaption></figure></div><p class="how"></p><button class="go" data-close>Tamam</button></dialog>
 
@@ -120,6 +121,7 @@
     <p id="notice" role="status"></p>
     <div class="ticket"><img id="qr" alt="Odaya katılma QR kodu"><p>QR'ı okut ya da şunu yaz:<strong id="address"></strong></p></div>
     <ul id="people"></ul>
+    <div class="levels" id="roomLevels"></div>
     <button class="go" id="go">Başlat</button> <button id="leave">Odadan çık</button>
   </div>
 </dialog>

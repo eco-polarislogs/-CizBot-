@@ -70,7 +70,7 @@ export class Room {
     if (!p) return false;
     p.away = 0;
     this.sync();
-    if (this.playing && this.strokes.length) this.send(id, 'sheet', this.strokes);
+    if (this.playing && this.strokes.length) this.send(id, 'sheet', { strokes: this.strokes, inks: this.inks });
     return true;
   }
 
@@ -108,7 +108,7 @@ export class Room {
     this.drawer = ids.map((_, k) => ids[(at + 1 + k) % ids.length]).find(id => !this.players.get(id).away);
     const free = shuffle(this.net.words.map((_, i) => i).filter(i => !this.used.has(i)));
     const choices = free.filter(i => !DULL.has(this.net.words[i].ad)).slice(0, 3);
-    Object.assign(this, { choices, pool: free.filter(i => !choices.includes(i)), word: null, cards: [], strokes: [], points: 0, rev: 0, flags: new Set(), smoked: false, why: '', last: false, inkAt: 0 });
+    Object.assign(this, { choices, pool: free.filter(i => !choices.includes(i)), word: null, cards: [], strokes: [], inks: [], points: 0, rev: 0, flags: new Set(), smoked: false, why: '', last: false, inkAt: 0 });
     this.trickAt = this.random() < RULES.robotTrick[this.level] ? 8_000 + this.random() * 9_000 : Infinity;
     Object.assign(this.robot, { done: false, late: false, tried: [], stun: 0, lead: -1, since: 0, last: 0, seen: null, gain: 0, slip: this.random() < RULES.robotSlip[this.level] });
     this.robot.tempo ||= RULES.robotTempo[this.level];
@@ -141,14 +141,16 @@ export class Room {
     this.inkAt ||= this.now;
     this.rev++;
     const fresh = Boolean(msg.new) || !this.strokes.length;
-    if (fresh) this.strokes.push([]);
+    const c = [-1, 0, 1, 2, 3].includes(msg.c) ? msg.c : -1;
+    if (fresh) { this.strokes.push([]); this.inks.push(c); }
     this.strokes.at(-1).push(...p);
-    this.all('ink', { p, new: fresh }, id);
+    this.all('ink', { p, new: fresh, c }, id);
   }
 
   clear(id) {
     if (this.phase !== 'draw' || id !== this.drawer) return;
     this.strokes = [];
+    this.inks = [];
     this.rev++;
     this.all('wipe', null, id);
   }

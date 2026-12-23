@@ -7,7 +7,7 @@
 **İnsan beyni mi önce bilecek, yapay zekâ mı?**<br>
 Robotla çizim kapışması. Telefonda, bilgisayarda ve sergide.
 
-### [▶ Hemen oyna](https://cizbot.onrender.com) · [📲 Android APK](https://github.com/eco-polarislogs/-CizBot-/releases/latest/download/cizbot.apk)
+### [▶ Hemen oyna](https://cizbot.onrender.com) · [📲 Android APK](https://github.com/eco-polarislogs/-CizBot-/releases)
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-2f8f4e?logo=nodedotjs&logoColor=white)
 ![Socket.IO](https://img.shields.io/badge/Socket.IO-4-10142e?logo=socketdotio)
@@ -42,6 +42,8 @@ Robotla çizim kapışması. Telefonda, bilgisayarda ve sergide.
 <img src="magaza/ekran-telefon.png" width="760" alt="Telefonda açılış, Kapışma ve anlatım ekranları">
 </div>
 
+**Üç zorluk:** Kolay (uykulu robot), Orta (başa baş), Zor (acımaz). **Dört renkli kalem** çizenin köşesinde durur; seviye atladıkça özel kalemler açılır.
+
 ## Nasıl oynanır, ne gerekir?
 
 | Nerede? | İnternet | Wi-Fi |
@@ -58,7 +60,7 @@ Wi-Fi ile internet aynı şey değildir. Wi-Fi, cihazları birbirine bağlar. İ
 
 - **Android:** Oyunu aç, bir kez oyna. Menüde çıkan **Yükle** düğmesine dokun.
 - **iPhone:** Safari'de **Paylaş > Ana Ekrana Ekle**.
-- **APK:** [cizbot.apk](https://github.com/eco-polarislogs/-CizBot-/releases/latest/download/cizbot.apk) dosyasını indir. Telefon, mağaza dışından yükleme için izin ister.
+- **APK:** [cizbot.apk](https://github.com/eco-polarislogs/-CizBot-/releases) dosyasını indir. Telefon, mağaza dışından yükleme için izin ister.
 
 Yüklenen oyunun tek kişilik modları internetsiz de çalışır.
 

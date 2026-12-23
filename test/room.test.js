@@ -200,11 +200,11 @@ test('yazı yazma bildirimi turu iptal eder ve puanları geri alır', () => {
 test('bağlantısı kopan oyuncu yerine döner, dönmezse çıkarılır', () => {
   const g = setup();
   toDraw(g);
-  g.room.draw('a', { p: line, new: true });
+  g.room.draw('a', { p: line, new: true, c: 2 });
   g.room.drop('b');
   g.wait(5000);
   assert.ok(g.room.back('b'));
-  assert.deepEqual(g.out.b.at(-1), ['sheet', [line]]);
+  assert.deepEqual(g.out.b.at(-1), ['sheet', { strokes: [line], inks: [2] }]);
   g.room.drop('b');
   g.wait(RULES.awayMs + 200);
   assert.equal(g.room.players.has('b'), false);

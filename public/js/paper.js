@@ -13,7 +13,11 @@ function gradient(c, colors = INK) {
   return g;
 }
 
-export const paper = { strokes: [], pen: null, lift: 0, rev: 0, mouse: [400, 300] };
+// Çizenin köşedeki dört ana rengi. -1: koleksiyondan seçtiği özel kalem
+export const PALETTE = [['Kırmızı', '#e3173e'], ['Mavi', '#1f5bff'], ['Sarı', '#f2c200'], ['Yeşil', '#12a150']];
+
+// inks: her çizginin rengi (strokes ile aynı sırada)
+export const paper = { strokes: [], inks: [], color: 1, pen: null, lift: 0, rev: 0, mouse: [400, 300] };
 
 export function drawStrokes(c, strokes) {
   c.lineCap = c.lineJoin = 'round';
@@ -30,22 +34,25 @@ export function drawStrokes(c, strokes) {
 export function paint() {
   ctx.clearRect(0, 0, 800, 600);
   const p = pen();
-  ctx.save();
-  if (p.glow) { ctx.shadowColor = p.colors[0]; ctx.shadowBlur = 22; }
-  ctx.lineWidth = 13;
-  ctx.strokeStyle = gradient(ctx, p.colors);
-  drawStrokes(ctx, paper.strokes);
-  if (p.dash) { // şeker kalemin beyaz çizgileri
-    ctx.setLineDash([1, 26]);
-    ctx.lineWidth = 7;
-    ctx.strokeStyle = '#fff';
-    drawStrokes(ctx, paper.strokes);
-  }
-  ctx.restore();
+  paper.strokes.forEach((stroke, i) => {
+    const own = PALETTE[paper.inks[i]];
+    ctx.save();
+    ctx.lineWidth = 13;
+    ctx.strokeStyle = own ? own[1] : gradient(ctx, p.colors);
+    if (!own && p.glow) { ctx.shadowColor = p.colors[0]; ctx.shadowBlur = 22; }
+    drawStrokes(ctx, [stroke]);
+    if (!own && p.dash) { // şeker kalemin beyaz çizgileri
+      ctx.setLineDash([1, 26]);
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#fff';
+      drawStrokes(ctx, [stroke]);
+    }
+    ctx.restore();
+  });
 }
-export function wipe() { paper.strokes = []; paper.pen = null; paper.rev++; paint(); }
-export function addPoints(points, fresh) {
-  if (fresh || !paper.strokes.length) paper.strokes.push([]);
+export function wipe() { paper.strokes = []; paper.inks = []; paper.pen = null; paper.rev++; paint(); }
+export function addPoints(points, fresh, color = paper.color) {
+  if (fresh || !paper.strokes.length) { paper.strokes.push([]); paper.inks.push(color); }
   paper.strokes.at(-1).push(...points);
   paper.rev++;
   paint();
@@ -64,6 +71,7 @@ export function listen({ canDraw, onStart, onInk }) {
     try { el.setPointerCapture(e.pointerId); } catch { /* bazı kalemlerde yok */ }
     const p = at(e);
     paper.pen = true;
+    el.parentElement.classList.add('inking');
     addPoints([p], true);
     onInk(p, true);
   };
@@ -73,9 +81,9 @@ export function listen({ canDraw, onStart, onInk }) {
     if (!canDraw()) { paper.pen = null; return; }
     addPoints([p], false);
     onInk(p, false);
-    FX.spark(e.clientX, e.clientY, pen().colors);
+    FX.spark(e.clientX, e.clientY, PALETTE[paper.color] ? [PALETTE[paper.color][1]] : pen().colors);
   };
-  el.onpointerup = el.onpointercancel = () => { if (paper.pen) { paper.pen = null; paper.lift = performance.now(); } };
+  el.onpointerup = el.onpointercancel = () => { el.parentElement.classList.remove('inking'); if (paper.pen) { paper.pen = null; paper.lift = performance.now(); } };
 }
 
 /**
@@ -154,24 +162,37 @@ export function paintDots(img, shown, all = false) {
   }
 }
 
+/** Köşedeki renkler. Koleksiyondan özel kalem seçildiyse beşinci sırada o da durur */
+export function palette() {
+  const own = pen(), list = own.id === 'klasik' ? PALETTE : [...PALETTE, [`${own.name} kalem`, `linear-gradient(135deg,${own.colors})`]];
+  if (paper.color === -1 && own.id === 'klasik') paper.color = 1;
+  $('palette').replaceChildren(...list.map(([name, color], i) => {
+    const b = document.createElement('button'), at = PALETTE[i] ? i : -1;
+    b.style.background = color;
+    b.setAttribute('aria-label', name);
+    b.setAttribute('aria-pressed', paper.color === at);
+    b.onclick = () => { paper.color = at; palette(); };
+    return b;
+  }));
+}
+
 export const artColor = () => INK[Math.floor(Math.random() * INK.length)];
 
 export function gallery() {
   $('empty').hidden = save.gallery.length > 0;
-  $('gallery').replaceChildren(...save.gallery.map(({ label, strokes }) => {
+  $('gallery').replaceChildren(...save.gallery.map(({ label, strokes, inks = [] }) => {
     const f = document.createElement('figure'), c = document.createElement('canvas');
     c.width = 240;
     c.height = 180;
     const x = c.getContext('2d');
     x.scale(0.3, 0.3);
     x.lineWidth = 15;
-    x.strokeStyle = gradient(x);
-    drawStrokes(x, strokes);
+    strokes.forEach((stroke, i) => { x.strokeStyle = PALETTE[inks[i]]?.[1] ?? gradient(x); drawStrokes(x, [stroke]); });
     f.append(c, label);
     return f;
   }));
 }
 export function toGallery(label) {
-  save.gallery = [{ label, strokes: paper.strokes }, ...save.gallery].slice(0, 12);
+  save.gallery = [{ label, strokes: paper.strokes, inks: paper.inks }, ...save.gallery].slice(0, 12);
   gallery();
 }

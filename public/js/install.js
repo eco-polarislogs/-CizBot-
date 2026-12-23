@@ -1,8 +1,8 @@
 // Oyunu telefona yükleme: Android'de tarayıcının kendi yükleme penceresi, iPhone'da adım adım anlatım
 import { $ } from './ui.js';
+import { link } from './link.js';
 import { save, store } from './store.js';
 
-const APK = 'https://github.com/eco-polarislogs/-CizBot-/releases/latest/download/cizbot.apk';
 const phone = matchMedia('(pointer:coarse)').matches, apple = /iPhone|iPad/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
 const installed = () => Boolean(globalThis.Capacitor) || navigator.standalone === true || ['standalone', 'fullscreen'].some(m => matchMedia(`(display-mode:${m})`).matches && !document.fullscreenElement);
 let ask = null;
@@ -28,9 +28,11 @@ async function install() {
     ? ['Safari\'de alttaki <b>Paylaş</b> düğmesine dokun', '<b>Ana Ekrana Ekle</b> seçeneğini bul', '<b>Ekle</b> de. Çizbot artık ana ekranında!']
     : ['Tarayıcının <b>⋮</b> menüsünü aç', '<b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b> seçeneğine dokun', '<b>Yükle</b> de. Çizbot artık ana ekranında!'];
   $('installSteps').innerHTML = steps.map((s, i) => `<li><b>${i + 1}</b><span>${s}</span></li>`).join('');
-  $('apk').hidden = apple;
-  $('apk').href = APK;
+  $('apk').hidden = true;
   $('installer').showModal();
+  if (apple) return;
+  const url = await fetch(link.url('/api/apk')).then(r => r.json()).then(r => r.url, () => null);
+  if (url) { $('apk').href = url; $('apk').hidden = false; }
 }
 $('offerOk').onclick = $('installBtn').onclick = install;
 $('offerNo').onclick = () => { save.noInstall = true; store(); offerInstall(); };

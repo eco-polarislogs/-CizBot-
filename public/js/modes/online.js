@@ -1,6 +1,6 @@
 // Online oda. Kurallar sunucudadır (server/room.js); burada yalnızca gösterim ve girdi var.
 import { app, go, later } from '../app.js';
-import { $, brain, cards, dealCards, dialog, gaze, markCard, race, rule, say, seconds, sinceSaid, stamp, timeBar, toast } from '../ui.js';
+import { $, brain, cards, levels, dealCards, dialog, gaze, markCard, race, rule, say, seconds, sinceSaid, stamp, timeBar, toast } from '../ui.js';
 import { addPoints, paint, paper, wipe } from '../paper.js';
 import { TUNE, beep, buzz, sfx } from '../audio.js';
 import { FX } from '../effects.js';
@@ -62,6 +62,7 @@ function lobby(changed) {
   const top = [...s.players, { name: 'Çizbot', score: s.robot.score }].sort((a, b) => b.score - a.score), over = s.phase === 'end';
   $('notice').textContent = over ? (top[0].score === top[1].score ? `Berabere! ${top[0].score} puan` : `Kazanan: ${top[0].name}, ${top[0].score} puan!`) : s.notice;
   $('people').replaceChildren(...s.players.map(p => Object.assign(document.createElement('li'), { textContent: p.name + (p.id === s.me ? ' (sen)' : '') + (over ? `, ${p.score}` : '') })));
+  levels($('roomLevels'), s.level, i => { save.level = i; store(); link.send('level', i); }, s.me !== s.host);
   const host = s.me === s.host, few = s.players.filter(p => !p.away).length < 2;
   $('go').disabled = !host || few;
   $('go').textContent = !host ? 'Oda sahibi başlatacak' : few ? 'Arkadaşını bekliyoruz' : over ? 'Tekrar oyna' : 'Başlat';
@@ -169,13 +170,13 @@ function follow() { // robot, çizilen yere bakar
   if (p) gaze(r.left + (p[0] / 800) * r.width, r.top + (p[1] / 600) * r.height);
 }
 function send() {
-  while (batch.length) { link.send('ink', { p: batch.splice(0, 200), new: fresh }); fresh = false; }
+  while (batch.length) { link.send('ink', { p: batch.splice(0, 200), new: fresh, c: paper.color }); fresh = false; }
 }
 
 link.on('state', render);
 link.on('news', news);
-link.on('ink', m => { if (active() && !drawing()) { addPoints(m.p, m.new); follow(); } });
-link.on('sheet', strokes => { if (active()) { paper.strokes = strokes; paper.rev++; paint(); } });
+link.on('ink', m => { if (active() && !drawing()) { addPoints(m.p, m.new, m.c); follow(); } });
+link.on('sheet', m => { if (active()) { paper.strokes = m.strokes; paper.inks = m.inks; paper.rev++; paint(); } });
 link.on('wipe', () => { if (active()) wipe(); });
 // Robot sesli düşünür: herkes ne kadar yaklaştığını görür ama ne düşündüğünü öğrenemez
 const MUTTER = [['Gözümü açtım. Bu ne ki?', 'Çiz çiz, izliyorum...'], ['Bir şeye benziyor...', 'Hmm, ipucu yakaladım!'], ['Dilimin ucunda!', 'Çabuk olun, buluyorum!']];

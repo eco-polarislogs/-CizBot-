@@ -15,6 +15,7 @@ import { World } from './world.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), PUBLIC = join(ROOT, 'public');
 // Android uygulaması bu adreslerden bağlanır
+const APK = 'https://github.com/eco-polarislogs/-CizBot-/releases/latest/download/cizbot.apk';
 const APP_ORIGINS = ['https://localhost', 'capacitor://localhost', 'http://localhost'];
 
 /** Aynı ağdaki cihazların bağlanabileceği IPv4 adresleri; ev/okul ağları önce gelir */
@@ -75,6 +76,15 @@ export async function startServer(port = 3000, host = '0.0.0.0', { dataFile = nu
     const draw = text => QRCode.toDataURL(text, { margin: 1, width: 420, color: { dark: '#0b1030' } });
     const wifi = publicUrl ? null : await readWifi();
     res.json({ base, url, yerel: !publicUrl, qr: await draw(url), wifi: wifi && { ad: wifi.ad, qr: await draw(wifi.code) } });
+  });
+  // APK bağlantısı yalnızca dosya gerçekten yayınlandıysa gösterilir (10 dakikada bir bakılır)
+  let apk = null, apkAt = -Infinity;
+  app.get('/api/apk', async (req, res) => {
+    if (Date.now() - apkAt > 600_000) {
+      apkAt = Date.now();
+      apk = await fetch(APK, { method: 'HEAD', signal: AbortSignal.timeout(5000) }).then(r => (r.ok ? APK : null), () => null);
+    }
+    res.json({ url: apk });
   });
   app.use(express.static(PUBLIC, { setHeaders: (res, path) => { if (/sw\.js$|index\.html$/.test(path)) res.set('Cache-Control', 'no-cache'); } }));
 

@@ -27,8 +27,8 @@ test('iki cihaz kodla buluşur, çizim karşıya canlı gider', async () => {
   await new Promise(ok => setTimeout(ok, 250));
   assert.equal(room.phase, 'draw');
   const got = once(b, 'ink');
-  a.emit('ink', { p: [[10, 20], [30, 40]], new: true });
-  assert.deepEqual((await got)[0], { p: [[10, 20], [30, 40]], new: true });
+  a.emit('ink', { p: [[10, 20], [30, 40]], new: true, c: 3 });
+  assert.deepEqual((await got)[0], { p: [[10, 20], [30, 40]], new: true, c: 3 });
   a.close(); b.close();
 });
 
@@ -72,4 +72,9 @@ test('wifi.txt telefonların anladığı QR metnine çevrilir', async () => {
   await writeFile(file, '\uFEFFSergi;Ağı\r\npar:ola\r\n');
   assert.deepEqual(await readWifi(file), { ad: 'Sergi;Ağı', code: 'WIFI:T:WPA;S:Sergi\\;Ağı;P:par\\:ola;;' });
   assert.equal(await readWifi(`${file}.yok`), null);
+});
+
+test('APK yayınlanmadıysa bağlantı verilmez, sunucu yine yanıt verir', async () => {
+  const { url: apk } = await (await fetch(`${url}/api/apk`)).json();
+  assert.ok(apk === null || apk.endsWith('.apk'));
 });

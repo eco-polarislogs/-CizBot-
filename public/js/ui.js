@@ -8,10 +8,24 @@ import { save } from './store.js';
 export const $ = id => document.getElementById(id);
 // Robotun odaklanma süreleri (ms) ve şaşırma payı (0: hep en iyi tahminini söyler)
 export const LEVELS = [
-  { name: 'Kolay', mind: 6500, duel: 20000, wobble: 1.5 },
-  { name: 'Orta', mind: 4500, duel: 13000, wobble: 0.9 },
-  { name: 'Zor', mind: 2500, duel: 6500, wobble: 0.35 },
+  { name: 'Kolay', note: 'Uykulu robot', mind: 6500, duel: 20000, wobble: 1.5 },
+  { name: 'Orta', note: 'Başa baş', mind: 4500, duel: 13000, wobble: 0.9 },
+  { name: 'Zor', note: 'Acımaz!', mind: 2500, duel: 6500, wobble: 0.35 },
 ];
+
+/** Üç büyük zorluk düğmesi. locked: yalnızca gösterir (odayı başkası kurdu) */
+export function levels(box, now, choose, locked = false) {
+  box.replaceChildren(...LEVELS.map((l, i) => {
+    const b = document.createElement('button'), name = document.createElement('strong'), note = document.createElement('small');
+    name.textContent = l.name;
+    note.textContent = l.note;
+    b.append(name, note);
+    b.setAttribute('aria-pressed', i === now);
+    b.disabled = locked;
+    b.onclick = () => choose(i);
+    return b;
+  }));
+}
 
 let spoke = 0;
 export const sinceSaid = () => performance.now() - spoke;

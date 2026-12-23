@@ -1,7 +1,7 @@
 // Giriş noktası: yükleme ekranı, girdiler, ayarlar ve ekran döngüsü
 import { app, go } from './app.js';
 import { $, LEVELS, cards, gaze, say, tally, toast } from './ui.js';
-import { gallery, listen } from './paper.js';
+import { gallery, listen, palette } from './paper.js';
 import { loadBrain, ready } from './brain.js';
 import { buzz, musicSwitch, sfx, unlock } from './audio.js';
 import { levelOf, showCollection } from './progress.js';
@@ -110,6 +110,8 @@ link.on('down', () => { $('invite').hidden = true; if (app.mode === home) tally(
     else if (![online, booth].includes(app.mode)) go(home);
   }
   app.mode?.frame?.(now);
+  const draws = Boolean(app.mode?.canDraw?.());
+  if ($('palette').hidden === draws) { if (draws) palette(); $('palette').hidden = !draws; }
 })(performance.now());
 
 // ---- Açılış ----
