@@ -1,17 +1,17 @@
 // Online oda. Kurallar sunucudadır (server/room.js); burada yalnızca gösterim ve girdi var.
 import { app, go } from '../app.js';
-import { $, cards, dealCards, dialog, gaze, markCard, race, rule, say, seconds, stamp, timeBar, toast } from '../ui.js';
+import { $, brain, cards, dealCards, dialog, gaze, markCard, race, rule, say, seconds, sinceSaid, stamp, timeBar, toast } from '../ui.js';
 import { addPoints, paint, paper, wipe } from '../paper.js';
 import { TUNE, beep, buzz, sfx } from '../audio.js';
 import { FX } from '../effects.js';
 import { BOT } from '../robot.js';
 import { address, link } from '../link.js';
 import { badge, beat, earn } from '../progress.js';
-import { save, store } from '../store.js';
+import { pick, save, store } from '../store.js';
 
 const EMOTES = ['Vay!', 'Haha!', 'Bu ne ya?', 'Süper!', 'Hadi hadi!', 'Kolaydı'];
 const SEAT = 'cizbot-koltuk';
-let s = null, end = 0, batch = [], fresh = false, lastSent = 0, shownSecond = 0, awake = false, key = '', lost = false;
+let s = null, end = 0, batch = [], fresh = false, lastSent = 0, shownSecond = 0, muttered = -1, key = '', lost = false;
 const active = () => app.mode === online;
 const drawing = () => link.up && s?.phase === 'draw' && s.me === s.drawer;
 const who = id => s.players.find(p => p.id === id)?.name ?? 'Biri';
@@ -44,8 +44,8 @@ function board() {
   $('board').hidden = false;
   $('board').replaceChildren(...rows.map(p => {
     const li = document.createElement('li'), name = document.createElement('span'), score = document.createElement('b'), note = document.createElement('small');
-    li.className = `${p.id === 'robot' ? 'robot' : p.id === s.me ? 'me' : ''} ${p.away ? 'away' : ''}`;
-    note.textContent = p.away ? ' koptu' : p.id === s.drawer ? ' çiziyor' : p.done ? ' bildi' : '';
+    li.className = `${p.id === 'robot' ? 'robot' : p.id === s.me ? 'me' : ''} ${p.away ? 'away' : ''} ${p.id === s.drawer ? 'draws' : p.done ? 'knew' : ''}`;
+    note.textContent = p.away ? ' koptu' : p.id === s.drawer ? ' çiziyor' : p.late ? ' geç bildi' : p.done ? ' bildi' : '';
     name.append(p.name, note);
     score.textContent = p.score;
     li.append(name, score);
@@ -79,6 +79,7 @@ function render(next) {
   if (!active()) return;
   const before = s;
   s = next;
+  document.body.dataset.phase = s.phase;
   end = performance.now() + s.left;
   const changed = before?.phase !== s.phase || before?.round !== s.round, me = s.me === s.drawer;
   if (s.phase === 'lobby' || s.phase === 'end') {
@@ -94,7 +95,8 @@ function render(next) {
   // Robot kartları karıştırdıysa dizilim değişir
   const moved = s.phase === 'draw' && !me && before?.cards.join() !== s.cards.join();
   if (changed) {
-    awake = false;
+    muttered = -1;
+    brain();
     shownSecond = 0;
     $('count').hidden = s.phase !== 'ready';
     if (s.phase === 'choose') {
@@ -114,9 +116,11 @@ function render(next) {
     } else if (s.phase === 'reveal') {
       cards(s.cards);
       s.cards.forEach((c, i) => markCard(i, c === s.word ? 'right' : 'wrong'));
-      if (s.word) stamp(s.word, s.robot.done ? 'bot' : 'human', 3000);
-      say(`${s.why} Kelime: ${s.word}.`, s.robot.done ? 'win' : 'lose');
-      beep(...(s.robot.done ? TUNE.lose : TUNE.win));
+      if (s.word) stamp(s.word, s.robot.done && !s.robot.late ? 'bot' : 'human', 3000);
+      const human = s.players.some(p => p.done);
+      say(`${s.why} Kelime: ${s.word}.`, s.robot.done && !s.robot.late ? 'win' : 'lose');
+      beep(...(human ? TUNE.win : TUNE.lose));
+      if (human && !s.robot.done) FX.party();
     }
   } else if (moved) { cards(s.cards); dealCards(); }
   if (s.phase === 'draw' && !me) {
@@ -127,10 +131,14 @@ function render(next) {
 
 function news(m) {
   if (!active()) return;
-  if (m.kind === 'right') { say(`${m.name} bildi! +${m.gain} puan`, 'lose'); beep(...TUNE.win); }
+  if (m.kind === 'right') {
+    say(m.first ? `Olamaz, ${m.name} beni geçti! +${m.gain}` : `${m.name} de bildi! +${m.gain}`, 'lose');
+    beep(...TUNE.win);
+    if (m.id === s?.me) { stamp(m.first ? 'ROBOTU GEÇTİN!' : 'BİLDİN!', 'human', 1500); buzz(60, 40, 60); }
+  } else if (m.kind === 'last') { say('Durun, bitirmeyin! Ben de biliyorum galiba...', 'think'); brain(); beep(300, 360, 430); }
   else if (m.kind === 'wrong') { say(`${m.name} yanlış bildi, 3 saniye bekliyor.`); beep(180); }
-  else if (m.kind === 'robotRight') { say(`Ben buldum! +${m.gain} puan. Söylemem!`, 'win'); beep(...TUNE.lose); }
-  else if (m.kind === 'robotWrong') { say(`${m.word} dedim, yanlışmış!`, 'lose'); beep(...TUNE.bad); }
+  else if (m.kind === 'robotRight') { say(`Buldum! +${m.gain} bana. Ne olduğunu söylemem!`, 'win'); brain(); stamp('ÇİZBOT BİLDİ!', 'bot', 1300); buzz(120); beep(...TUNE.lose); }
+  else if (m.kind === 'robotWrong') { muttered = -1; say(`${m.word} dedim, yanlışmış!`, 'lose'); beep(...TUNE.bad); }
   else if (m.kind === 'smoke') { say('Öhö öhö! Hiçbir şey göremiyorum!', 'lose'); FX.smoke(BOT.spot()); sfx.smoke(); }
   else if (m.kind === 'trick') { say('Hehe, kartlarınızı karıştırdım!', 'angry'); buzz(40, 40, 40); }
   else if (m.kind === 'flag') toast(`Yazı bildirimi: ${m.votes}/${m.need}`);
@@ -149,7 +157,14 @@ link.on('news', news);
 link.on('ink', m => { if (active() && !drawing()) { addPoints(m.p, m.new); follow(); } });
 link.on('sheet', strokes => { if (active()) { paper.strokes = strokes; paper.rev++; paint(); } });
 link.on('wipe', () => { if (active()) wipe(); });
-link.on('robot', m => { if (active() && m.sure > 55) BOT.mood('think'); });
+// Robot sesli düşünür: herkes ne kadar yaklaştığını görür ama ne düşündüğünü öğrenemez
+const MUTTER = [['Gözümü açtım. Bu ne ki?', 'Çiz çiz, izliyorum...'], ['Bir şeye benziyor...', 'Hmm, ipucu yakaladım!'], ['Dilimin ucunda!', 'Çabuk olun, buluyorum!']];
+link.on('robot', m => {
+  if (!active() || s?.phase !== 'draw' || s.last || s.robot.done) return;
+  brain([['Eminlik', m.sure / 100]]);
+  const step = m.sure > 50 ? 2 : m.sure > 28 ? 1 : 0;
+  if (step > muttered && sinceSaid() > 900) { muttered = step; say(pick(MUTTER[step]), 'think'); if (step === 2) beep(520, 620); }
+});
 link.on('emote', m => { if (active()) toast(`${m.name}: ${EMOTES[m.n]}`); });
 // Bağlantı kopunca koltuk 25 saniye saklanır; geri gelince oyun kaldığı yerden sürer
 link.on('down', () => { if (active() && key) { lost = true; $('count').hidden = false; $('count').firstElementChild.textContent = 'Bağlantı koptu, geri bağlanıyor'; $('count').lastElementChild.textContent = ''; } });
@@ -186,6 +201,7 @@ export const online = {
     $('lobby').showModal();
   },
   leave() {
+    delete document.body.dataset.phase;
     if (key) { link.send('leave'); seat(''); }
     s = null;
     batch = [];
@@ -207,11 +223,10 @@ export const online = {
     if (!s || lost || ['lobby', 'end'].includes(s.phase)) return;
     const left = end - now, head = `Tur ${s.round}/${s.rounds}`;
     timeBar(left / s.span);
-    rule(s.phase === 'draw' ? `${head}, ${s.me === s.drawer ? `${s.word} çiz` : `${who(s.drawer)} çiziyor`}, ${seconds(left)}` : head);
+    rule(s.last && s.phase === 'draw' ? `Çizbot'un son şansı, ${seconds(left)}` : s.phase === 'draw' ? `${head}, ${s.me === s.drawer ? `${s.word} çiz` : `${who(s.drawer)} çiziyor`}, ${seconds(left)}` : head);
     if (s.phase === 'ready') {
       const n = Math.max(1, Math.ceil(left / 1000));
       if (n !== shownSecond) { shownSecond = n; $('count').lastElementChild.textContent = n; beep(380); }
     }
-    if (s.phase === 'draw' && !awake && s.span - left > 8000) { awake = true; say('Gözümü açtım! Şimdi ben de bakıyorum.', 'think'); }
   },
 };

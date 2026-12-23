@@ -1,4 +1,5 @@
 // Çizim tanıma ağı. Hem tarayıcıda hem Node.js sunucusunda çalışır, kütüphane gerektirmez.
+import { WASM } from './conv.js';
 const SIZE = 28;
 
 /** Çizgileri 28x28 gri resme çevirir: çizim ortalanır, uzun kenarı kutuya sığdırılır. */
@@ -72,16 +73,37 @@ function dense(x, { o: O, w, b, relu }) {
   return y;
 }
 
+/** Evrişimleri WebAssembly ile 5-10 kat hızlı yapar. Desteklemeyen yerde null döner, JavaScript sürümü kullanılır. */
+function fastConv(layers) {
+  try {
+    const { memory, conv: go, __heap_base: base } = new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(WASM), c => c.charCodeAt(0)))).exports;
+    let top = (base.value + 15) & ~15;
+    const room = n => { const at = top; top += (n * 4 + 15) & ~15; return at; };
+    const set = new Map(layers.filter(l => l.type === 'conv').map(l => [l, [l.w, l.b].map(a => [room(a.length), a])]));
+    const most = SIZE * SIZE * Math.max(...layers.map(l => l.o ?? 0)), x = room(most), y = room(most);
+    memory.grow(Math.max(0, Math.ceil((top - memory.buffer.byteLength) / 65536)));
+    const view = (at, n) => new Float32Array(memory.buffer, at, n);
+    for (const parts of set.values()) for (const [at, a] of parts) view(at, a.length).set(a);
+    return (input, size, l) => {
+      const [[w], [b]] = set.get(l);
+      view(x, input.length).set(input);
+      go(x, y, w, b, size, l.i, l.o);
+      return view(y, size * size * l.o).slice();
+    };
+  } catch { return null; }
+}
+
 /** model.json içeriğinden ağı kurar. Dönen nesne: { words, run(resim), classify(çizgiler) } */
 export function createNet(model) {
   const text = atob(model.weights), bytes = new Int8Array(text.length);
   for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
   const unpack = ({ at, n, scale }) => Float32Array.from(bytes.subarray(at, at + n), v => v * scale);
   const layers = model.layers.map(l => (l.type === 'pool' ? l : { ...l, w: unpack(l.w), b: unpack(l.b) }));
+  const convolve = fastConv(layers) ?? conv;
   const run = img => {
     let x = img, size = SIZE, ch = 1;
     for (const l of layers) {
-      if (l.type === 'conv') { x = conv(x, size, l); ch = l.o; }
+      if (l.type === 'conv') { x = convolve(x, size, l); ch = l.o; }
       else if (l.type === 'pool') { x = pool(x, size, ch); size >>= 1; }
       else x = dense(x, l);
     }

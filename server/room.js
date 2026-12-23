@@ -3,14 +3,18 @@ import { DULL } from '../public/js/core/words.js';
 import { cleanName } from './names.js';
 
 export const RULES = {
-  maxPlayers: 8, chooseMs: 12_000, readyMs: 5_000, drawMs: 50_000, revealMs: 6_000,
+  maxPlayers: 8, cards: 6, chooseMs: 12_000, readyMs: 5_000, drawMs: 50_000, revealMs: 6_000,
   awayMs: 25_000,               // bağlantısı kopan oyuncu bu süre içinde yerine dönebilir
   noInkMs: 15_000,              // çizen kişi bu kadar süre hiç çizmezse tur geçilir
-  robotShutMs: 8_000,           // robot bu süre boyunca gözünü kapalı tutar
-  robotFocusMs: [22_000, 14_000, 7_000], // kolay, orta, zor
-  robotSlip: [0.5, 0.3, 0.12],  // bildiği halde ağzından yanlış kelime kaçırma olasılığı
+  // Robotun hızı: [kolay, orta, zor]. Süreler ilk çizgiyle başlar
+  robotShutMs: [5_000, 3_000, 1_500],    // gözünü kapalı tuttuğu süre
+  robotFocusMs: [15_000, 9_000, 5_000],  // görüşünün tamamen netleştiği süre
+  robotSure: [0.72, 0.62, 0.55],         // bu kadar emin olunca söyler
+  robotSlip: [0.35, 0.18, 0.06],         // bildiği halde ağzından yanlış kelime kaçırma olasılığı
+  lastMs: 5_000, lastThinkMs: 2_600, lateGain: 20, // herkes bilince robotun son şansı
+  firstGain: 20,                         // robottan önce bilene ek puan
   robotTrick: [0, 0.5, 1],      // kartları karıştırma olasılığı
-  robotSure: 0.7, robotHoldMs: 1_200, wrongLockMs: 3_000, smokeMs: 7_000, emoteMs: 1_200, maxPoints: 6_000,
+  robotHoldMs: 700, robotLookMs: 300, robotStunMs: 2_500, wrongLockMs: 3_000, smokeMs: 7_000, emoteMs: 1_200, maxPoints: 6_000,
 };
 
 const shuffle = a => {
@@ -102,9 +106,9 @@ export class Room {
     this.drawer = ids.map((_, k) => ids[(at + 1 + k) % ids.length]).find(id => !this.players.get(id).away);
     const free = shuffle(this.net.words.map((_, i) => i).filter(i => !this.used.has(i)));
     const choices = free.filter(i => !DULL.has(this.net.words[i].ad)).slice(0, 3);
-    Object.assign(this, { choices, pool: free.filter(i => !choices.includes(i)), word: null, cards: [], strokes: [], points: 0, rev: 0, flags: new Set(), smoked: false, why: '' });
-    this.trickAt = this.random() < RULES.robotTrick[this.level] ? 14_000 + this.random() * 14_000 : Infinity;
-    Object.assign(this.robot, { done: false, tried: [], stun: 0, lead: -1, since: 0, seen: null, gain: 0, slip: this.random() < RULES.robotSlip[this.level] });
+    Object.assign(this, { choices, pool: free.filter(i => !choices.includes(i)), word: null, cards: [], strokes: [], points: 0, rev: 0, flags: new Set(), smoked: false, why: '', last: false, inkAt: 0 });
+    this.trickAt = this.random() < RULES.robotTrick[this.level] ? 8_000 + this.random() * 9_000 : Infinity;
+    Object.assign(this.robot, { done: false, late: false, tried: [], stun: 0, lead: -1, since: 0, last: 0, seen: null, gain: 0, slip: this.random() < RULES.robotSlip[this.level] });
     for (const p of this.players.values()) Object.assign(p, { done: false, tried: [], lock: 0, gain: 0 });
     this.go('choose', RULES.chooseMs);
   }
@@ -116,8 +120,8 @@ export class Room {
     this.word = this.choices[i];
     for (const c of this.choices) this.used.add(c);
     // Benzer türden kartlar seçilir ki tahmin zorlaşsın
-    const kind = this.net.words[this.word].tur, near = this.pool.filter(w => this.net.words[w].tur === kind).slice(0, 3);
-    const rest = this.pool.filter(w => !near.includes(w)).slice(0, 7 - near.length);
+    const kind = this.net.words[this.word].tur, near = this.pool.filter(w => this.net.words[w].tur === kind).slice(0, 2);
+    const rest = this.pool.filter(w => !near.includes(w)).slice(0, RULES.cards - 1 - near.length);
     this.cards = shuffle([this.word, ...near, ...rest]);
     this.go('ready', RULES.readyMs);
   }
@@ -128,6 +132,7 @@ export class Room {
       .map(([x, y]) => [Math.round(Math.max(0, Math.min(800, x))), Math.round(Math.max(0, Math.min(600, y)))]);
     if (!p.length || this.points + p.length > RULES.maxPoints) return;
     this.points += p.length;
+    this.inkAt ||= this.now;
     this.rev++;
     const fresh = Boolean(msg.new) || !this.strokes.length;
     if (fresh) this.strokes.push([]);
@@ -148,11 +153,12 @@ export class Room {
     if (!Number.isInteger(i) || !(i in this.cards) || p.tried.includes(this.cards[i]) || !this.strokes.length) return;
     if (this.cards[i] === this.word) {
       p.done = true;
-      p.gain = this.worth();
+      const first = !this.robot.done;
+      p.gain = this.worth() + (first ? RULES.firstGain : 0);
       p.score += p.gain;
       const d = this.players.get(this.drawer);
       if (d) { d.score += 30; d.gain += 30; }
-      this.all('news', { kind: 'right', name: p.name, gain: p.gain });
+      this.all('news', { kind: 'right', id: p.id, name: p.name, gain: p.gain, first });
       this.finishIfAllDone();
     } else {
       p.tried.push(this.cards[i]);
@@ -180,7 +186,7 @@ export class Room {
     if (votes * 2 <= this.guessers.length) return this.all('news', { kind: 'flag', votes, need: Math.floor(this.guessers.length / 2) + 1 });
     for (const p of this.players.values()) { p.score -= p.gain; p.gain = 0; p.done = false; }
     this.robot.score -= this.robot.gain;
-    this.robot.done = false;
+    this.robot.done = this.robot.late = false;
     this.voided = true;
     this.reveal('Tur iptal edildi, bu turun puanları silindi.');
   }
@@ -195,12 +201,20 @@ export class Room {
   worth() { return 40 + Math.round(60 * Math.max(0, this.until - this.now) / RULES.drawMs); }
 
   finishIfAllDone() {
-    if (this.phase === 'draw' && this.guessers.length && this.guessers.every(p => p.done)) this.reveal('Herkes bildi!');
+    if (this.phase !== 'draw' || this.last || !this.guessers.length || !this.guessers.every(p => p.done)) return;
+    const r = this.robot;
+    if (r.done) return this.reveal('Herkes bildi!');
+    if (this.now < r.stun && this.smoked) return this.reveal('Sis işe yaradı, Çizbot göremedi!');
+    // Tur hemen bitmez: robotun da çizimi bilip bilmediği görülsün
+    this.last = true;
+    this.until = this.now + RULES.lastMs;
+    this.span = RULES.lastMs;
+    this.all('news', { kind: 'last' });
   }
 
   reveal(why) {
     this.why = why;
-    if (!this.voided) this.onRound({ humans: [...this.players.values()].filter(p => p.done).length, bots: this.robot.done ? 1 : 0 });
+    if (!this.voided) this.onRound({ humans: [...this.players.values()].filter(p => p.done).length, bots: this.robot.done && !this.robot.late ? 1 : 0 });
     this.voided = false;
     this.go('reveal', RULES.revealMs);
   }
@@ -212,11 +226,12 @@ export class Room {
     if (now >= this.until) {
       if (this.phase === 'choose') this.choose(this.drawer, 0);
       else if (this.phase === 'ready') this.go('draw', RULES.drawMs);
-      else if (this.phase === 'draw') this.reveal('Süre bitti!');
+      else if (this.phase === 'draw') this.reveal(this.last ? 'İnsanlar bildi, Çizbot bilemedi!' : 'Süre bitti!');
       else if (this.phase === 'reveal') this.nextRound();
       return;
     }
     if (this.phase !== 'draw') return;
+    if (this.last) return this.lastChance();
     const spent = RULES.drawMs - (this.until - now);
     if (!this.rev && spent > RULES.noInkMs) return this.reveal('Çizen kişi çizmedi.');
     if (spent > this.trickAt) { // robotun kozu: kartların yerini değiştirir
@@ -228,19 +243,38 @@ export class Room {
     if (mayThink) this.think();
   }
 
+  /** Robotun çizimde gördükleri: [kart, eminlik], en olasıdan başlayarak */
+  look(focus) {
+    const r = this.robot;
+    if (r.seen !== this.rev) { r.logits = this.net.classify(this.strokes); r.seen = this.rev; }
+    return focusRead(r.logits, this.cards.filter(w => !r.tried.includes(w)), focus, this.now);
+  }
+
+  /** Herkes bildi, robot en iyi tahminini söylemek zorunda */
+  lastChance() {
+    if (this.until - this.now > RULES.lastMs - RULES.lastThinkMs) return;
+    const r = this.robot, [top] = this.look(1)[0];
+    if (top === this.word) {
+      Object.assign(r, { done: true, late: true, gain: RULES.lateGain });
+      r.score += r.gain;
+      this.reveal('Çizbot da bildi ama geç kaldı!');
+    } else {
+      r.tried.push(top);
+      this.reveal(`İnsanlar bildi! Çizbot "${this.net.words[top].ad}" sandı.`);
+    }
+  }
+
   // Robot da bir oyuncudur: aynı kartları görür, sunucuda düşünür
   think() {
-    const r = this.robot, { now } = this, looked = now - (this.until - RULES.drawMs) - RULES.robotShutMs;
-    if (r.done || looked < 0 || now < r.stun || now - (r.last ?? 0) < 350 || inkLength(this.strokes) < 350) return;
+    const r = this.robot, { now, level } = this, looked = now - this.inkAt - RULES.robotShutMs[level];
+    if (r.done || !this.inkAt || looked < 0 || now < r.stun || now - r.last < RULES.robotLookMs || inkLength(this.strokes) < 250) return;
     r.last = now;
-    if (r.seen !== this.rev) { r.logits = this.net.classify(this.strokes); r.seen = this.rev; }
     // Yarış dengeli kalsın: robot öndeyse yavaşlar, gerideyse hızlanır
     const best = Math.max(...this.here.map(p => p.score)), pace = Math.max(0.7, Math.min(1.7, 1 + (r.score - best) / 250));
-    const ids = this.cards.filter(w => !r.tried.includes(w));
-    const list = focusRead(r.logits, ids, Math.min(1, looked / (RULES.robotFocusMs[this.level] * pace)), now), [top, p] = list[0];
+    const list = this.look(Math.min(1, looked / (RULES.robotFocusMs[level] * pace))), [top, p] = list[0];
     if (top !== r.lead) { r.lead = top; r.since = now; }
     this.all('robot', { sure: Math.round(p * 100) });
-    if (p < RULES.robotSure || now - r.since < RULES.robotHoldMs) return;
+    if (p < RULES.robotSure[level] || now - r.since < RULES.robotHoldMs) return;
     let said = top;
     if (r.slip && list.length > 1) { r.slip = false; said = list[1][0]; }
     if (said === this.word) {
@@ -250,7 +284,7 @@ export class Room {
       this.all('news', { kind: 'robotRight', gain: r.gain });
     } else {
       r.tried.push(said);
-      r.stun = now + 3_500;
+      r.stun = now + RULES.robotStunMs;
       r.lead = -1;
       this.all('news', { kind: 'robotWrong', word: this.net.words[said].ad });
     }
@@ -267,7 +301,7 @@ export class Room {
         left: Math.max(0, (this.until ?? 0) - this.now), span: this.span ?? 1,
         me: me.id, host: this.host, drawer: this.drawer ?? null, notice: this.notice ?? '', why: this.why ?? '',
         players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, score: p.score, done: p.done, away: Boolean(p.away) })),
-        robot: { score: this.robot.score, done: Boolean(this.robot.done) },
+        robot: { score: this.robot.score, done: Boolean(this.robot.done), late: Boolean(this.robot.late) }, last: Boolean(this.last),
         choices: mine && this.phase === 'choose' ? this.choices.map(name) : [],
         cards: ['ready', 'draw', 'reveal'].includes(this.phase) ? this.cards.map(name) : [],
         word: this.word != null && (mine || open || me.done) ? name(this.word) : null,

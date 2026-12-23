@@ -33,7 +33,7 @@ Robotla çizim kapışması. Telefonda, bilgisayarda ve sergide.
 | ✏️ | **Aklındakini çiz** | Önerilen kelimeyi ya da aklındakini çiz. Çizbot 4 hakta bilemezse insanlık kazanır |
 | 👁️ | **Çizbot çiziyor** | Robotun 61 resminden çıkanı erken bil. Resimler ters, dönen ya da karanlıkta olabilir |
 | 🤝 | **Yan yana düello** | Tek cihazda iki kişi. Biri çizer, arkadaşı ve robot tahmin eder |
-| 📶 | **Online oda** | 2-8 cihaz, 4 haneli kod. Robot da yarışır, çizen ona sis bombası atabilir |
+| 📶 | **Online oda** | 2-8 cihaz, 4 haneli kod. Biri çizer, herkes 6 karttan robottan önce bilmeye çalışır. Çizen, robota sis bombası atabilir |
 | 🖥️ | **Sergi ekranı** | Büyük ekranda QR, canlı insan - yapay zekâ skoru ve günün en iyileri |
 
 <div align="center">

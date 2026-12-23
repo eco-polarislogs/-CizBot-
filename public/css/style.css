@@ -83,7 +83,7 @@ button.round{flex:none;width:50px;height:50px;padding:0;display:grid;place-items
 #bot{flex:1;min-height:0}
 #brain div{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;position:relative;isolation:isolate;overflow:hidden;margin-top:5px;padding:4px 0 4px 14px;border-radius:12px;font-weight:700;color:var(--ink);background:#fff}
 #brain u{position:absolute;inset:0 auto 0 0;z-index:-1;width:0;background:var(--sky);transition:width .25s}
-#board{display:grid;gap:5px}#board li{display:flex;gap:10px;justify-content:space-between;padding:5px 14px;border-radius:12px;background:#fff;color:var(--ink);font-weight:700}#board .me{background:var(--yellow)}#board .robot{background:var(--sky)}#board .away{opacity:.55}#board small{font-size:14px}
+#board{display:grid;gap:5px}#board li{display:flex;gap:10px;justify-content:space-between;padding:5px 14px;border-radius:12px;background:#fff;color:var(--ink);font-weight:700}#board .me{background:var(--yellow)}#board .robot{background:var(--sky)}#board .away{opacity:.55}#board .knew{background:var(--mint)}#board small{font-size:14px}
 #emotes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#emotes button{min-height:42px;padding:4px 12px;font-size:15px;border-radius:99px}
 #collection{display:flex;align-items:center;gap:8px;padding:6px 16px 6px 12px;border-radius:99px}#collection svg{width:26px;height:26px}.busy #collection,.booth #collection{display:none}
 #invite{flex:none;padding:10px 18px 10px 10px;margin-bottom:5px;border-radius:24px}#invite img{width:clamp(96px,19vmin,190px)}.busy #invite,.booth #invite{display:none}
@@ -123,40 +123,51 @@ label{display:block;text-align:left;font-weight:700;margin-bottom:12px}input{dis
 .logo{font-size:clamp(72px,20vmin,170px);-webkit-text-stroke-color:#1b3a7a}.versus{display:flex;align-items:center;gap:14px;font-size:clamp(20px,4vmin,34px);font-weight:800}.versus span{padding:2px 18px;border-radius:12px;background:var(--human)}.versus span:last-child{background:var(--bot)}.versus b{color:var(--yellow)}
 #bar{width:min(340px,74vw);height:22px;padding:3px;border:3px solid #fff;border-radius:99px}#bar i{display:block;height:100%;width:4%;border-radius:99px;background:var(--yellow);transition:width .25s}
 
-/* ---- Telefon: dikey ---- */
+/* ---- Dikey ekran (telefon, tablet) ----
+   Robot kâğıdın arkasından bakar, balonu yanındadır. Önce düğmeler ve robot yerini alır,
+   kâğıt kalan yere sığdığı kadar büyür, artan boşluk yine robota gider. Sabit ölçü yok. */
 @media(max-aspect-ratio:1/1){
-  #game{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
-  #right{order:0;grid-row:2;min-height:96px}#left{grid-row:3}
-  #fit{flex:none;container-type:inline-size;width:100%}.paper{width:min(100cqw - 14px,56dvh)}
-  #hud{gap:8px;flex-wrap:wrap}#race{height:40px;padding:0 10px;gap:5px;font-size:14px}#race b{font-size:19px}
-  .busy #race span{display:none}.busy #race{flex:1 1 90px}#hearts svg{width:25px;height:25px}#points{padding:3px 11px;font-size:18px}
+  #left,#right{display:contents}
+  #game{gap:0 8px;grid-template:"hud hud" auto "bot say" minmax(clamp(100px,20dvh,270px),1fr) "bot brain" auto "info info" auto "fit fit" minmax(0,calc(75vw - 4px)) "play play" auto "acts acts" auto "emo emo" auto/minmax(0,.92fr) minmax(0,1fr)}
+  #hud{grid-area:hud;gap:8px;flex-wrap:wrap}#bot{grid-area:bot}#say{grid-area:say;align-self:center}#brain{grid-area:brain;padding-bottom:6px}#fit{grid-area:fit;margin:8px 7px 9px}
+  #cards,#modes{grid-area:play}#actions{grid-area:acts;padding:4px 0 6px}#emotes{grid-area:emo}#invite,#booth{grid-area:info;margin:8px 0 5px}
+  #say{min-height:0;margin:8px 0;padding:10px 14px;border-radius:22px;font-size:clamp(16px,4.6vw,27px);line-height:1.14}#say::after{left:-7px;bottom:auto;top:calc(50% - 10px);width:20px;height:20px}
+  #race{height:40px;padding:0 10px;gap:5px;font-size:14px}#race b{font-size:19px}.busy #race span{display:none}.busy #race{flex:1 1 90px}
+  #hearts svg{width:25px;height:25px}#points{padding:3px 11px;font-size:18px}
   body:not(.busy) #logo{margin-right:auto}body:not(.busy) #race{order:9;flex-basis:100%;max-width:none}
-  #modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#clash{grid-column:1/-1;flex-direction:row!important;flex-wrap:wrap;column-gap:10px!important}#clash small{flex-basis:100%}#modes button{min-height:62px;flex-direction:row;gap:9px;border-radius:20px}#modes svg{width:38px;height:38px;padding:8px}#fit{margin:7px 0}.paper{margin:auto}#gSteps{grid-template-columns:minmax(0,1fr)}#gSteps li{grid-template-columns:92px 1fr;justify-items:start;text-align:left;column-gap:12px;padding:9px 12px}#gSteps svg{grid-row:1/3}#gSteps b{align-self:end;font-size:19px}
-  #cards,#cards.six{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 8px}#cards button{min-height:52px;font-size:17px}#cards.eight button{min-height:46px;font-size:16px}#cards.wide{grid-template-columns:minmax(0,1fr)}
-  #say{min-height:0;padding:7px 16px;font-size:17px}#brain div:nth-child(n+3){display:none}#brain:has(div:not([hidden])+div:not([hidden])){display:grid;grid-template-columns:1fr 1fr;gap:8px}#brain div{margin:0;font-size:15px}
-  #board{grid-template-columns:repeat(2,minmax(0,1fr))}#board li{padding:1px 10px;font-size:15px}
-  #emotes{gap:6px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding-bottom:5px;touch-action:pan-x}#emotes button{flex:none;min-height:40px;padding:2px 11px;font-size:14px}
-  .booth #right{order:0}.booth #feed{display:none}
-  /* Menüde kâğıt, robota her telefonda yer bırakır */
-  body:not(.busy,.booth) .paper{width:clamp(190px,(100dvh - 330px)*.8,100cqw - 14px)}
+  #modes{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px;padding-bottom:6px}#modes button:not(#clash){justify-content:flex-start;gap:4px;min-height:80px;padding:9px 3px 6px;font-size:clamp(12.5px,3.5vw,20px)}
+  #modes #clash{grid-column:1/-1;flex-flow:row wrap;column-gap:10px;min-height:62px}#clash small{flex-basis:100%}#modes svg{width:36px;height:36px;padding:7px;border-radius:13px}
+  #cards,#cards.six{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 8px}#cards button{min-height:clamp(48px,7.6dvh,78px);font-size:clamp(17px,4.6vw,27px)}
+  #cards.eight{gap:7px 8px}#cards.eight button{min-height:clamp(37px,5.7dvh,64px);font-size:clamp(15px,4.2vw,23px)}#cards.wide{grid-template-columns:minmax(0,1fr)}
+  #brain div:nth-child(n+3){display:none}#brain div{font-size:15px;padding-left:10px}
+  #actions button{flex:1 1 0;min-height:52px;padding:6px 8px;font-size:clamp(16px,4.4vw,22px)}
+  #emotes{gap:6px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding:4px 0 6px;touch-action:pan-x;scrollbar-width:none}#emotes button{flex:none;min-height:40px;padding:2px 12px}
+  #gSteps{grid-template-columns:minmax(0,1fr)}#gSteps li{grid-template-columns:92px 1fr;justify-items:start;text-align:left;column-gap:12px;padding:9px 12px}#gSteps svg{grid-row:1/3}#gSteps b{align-self:end;font-size:19px}
+  /* Online: puanlar üst çubukta durur, tahmin sırasında bütün yer kartlara kalır */
+  .online #race{visibility:hidden}#board{grid-area:hud;z-index:1;align-self:center;display:flex;gap:6px;margin:0 58px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+  #board li{flex:1 0 62px;max-width:130px;display:grid;gap:0;padding:4px 8px;text-align:center;line-height:1.05;font-size:14px;border-radius:14px}#board span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#board b{font-size:19px}#board small{display:none}#board .draws{box-shadow:inset 0 0 0 3px #c0a2ff}#board .knew{background:var(--mint)}
+  body:is([data-phase=ready],[data-phase=draw]):has(#cards.six:not([hidden])) #emotes{display:none}
+  [data-phase=reveal] #cards.six .wrong{display:none}[data-phase=reveal] #cards.six{grid-template-columns:1fr}
+  .online #cards.six button{min-height:clamp(42px,6.7dvh,72px)}
+  #actions:has(#flag:not([hidden])){grid-area:fit;place-self:end;z-index:2;padding:0;margin:0 12px 26px}#actions #flag{min-height:34px;padding:4px 12px;font-size:13px;border-radius:99px;opacity:.9}
+  .booth #feed{display:none}
 }
-@media(max-aspect-ratio:1/1) and (max-width:700px){
-  #invite{display:none}
-  #modes{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}#modes button:not(#clash){flex-direction:column;justify-content:flex-start;gap:4px;min-height:80px;padding:8px 3px 6px;font-size:13.5px}
+@media(max-aspect-ratio:1/1) and (min-height:790px){#game{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}}
+@media(max-aspect-ratio:1/1) and (max-width:700px){#invite{display:none}#hint{font-size:clamp(13px,4vw,19px);bottom:5%}#hint span{padding:5px 16px;white-space:nowrap}}
+@media(max-aspect-ratio:1/1) and (max-height:620px){
+  #hud{min-height:44px}button.round{width:44px;height:44px}#collection{min-height:44px}#race{height:34px}#say{padding:7px 12px;font-size:16px}
+  #clash small{display:none}#modes{gap:9px 7px}#modes #clash{min-height:46px}#modes button:not(#clash){min-height:72px;padding-top:6px}#modes svg{width:32px;height:32px}#fit{margin:7px}#actions button{min-height:44px}
 }
-@media(max-aspect-ratio:1/1) and (max-height:720px){
-  .busy .paper{width:min(100cqw - 14px,48dvh)}#hint{font-size:15px;bottom:5%}#hint span{padding:5px 16px}
+@media(max-aspect-ratio:1/1) and (max-width:350px){
+  #hud{gap:5px}#logo{font-size:36px}#collection{padding:4px 10px 4px 8px;font-size:14px}.busy #race{flex-basis:70px;padding:0 8px}#hearts{gap:2px}#hearts svg{width:20px;height:20px}#points{padding:3px 8px;font-size:16px}#board{margin:0 50px}
 }
-@media(max-aspect-ratio:1/1) and (max-height:600px){
-  #clash small{display:none}#modes #clash{min-height:48px}#hint{font-size:13px}#hint span{padding:3px 10px;white-space:nowrap}
-  body:not(.busy,.booth) .paper{width:200px}
-}
+@media(max-aspect-ratio:1/1){#stamp{font-size:clamp(30px,11vw,92px);line-height:1.02;padding:0 10px}}
 /* ---- Telefon: yatay. Kartlar kâğıdın yanına geçer ---- */
 @media(min-aspect-ratio:1/1) and (max-height:520px){
   #game{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:7px}#hud{min-height:44px}#race{height:38px}button{min-height:42px}button.round{width:44px;height:44px}
   #modes{gap:7px}#modes button{min-height:46px;font-size:13px;padding:2px 4px}#modes svg,#clash small{display:none}#clash strong{font-size:20px}#hint{font-size:14px;bottom:5%}#hint span{padding:3px 14px}
   .busy #game{grid-template-columns:minmax(0,3.1fr) minmax(0,1fr)}
-  .busy #left{display:grid;gap:7px;grid-template:minmax(0,1fr) auto/minmax(0,1.9fr) minmax(0,1fr)}.busy #left:has(#cards[hidden]){grid-template-columns:minmax(0,1fr)}
+  #emotes{padding-bottom:3px}.busy #left{display:grid;gap:7px;grid-template:minmax(0,1fr) auto/minmax(0,1.9fr) minmax(0,1fr)}.busy #left:has(#cards[hidden]){grid-template-columns:minmax(0,1fr)}
   #cards,#cards.six,#cards.eight,#cards.wide{grid-template-columns:minmax(0,1fr);gap:6px;align-content:center;padding:0 0 4px}#actions{grid-column:1/-1}#actions button{min-height:38px;padding:3px 16px}
   #cards button,#cards.six button,#cards.wide button{min-height:44px;font-size:16px;gap:7px}#cards.eight{gap:4px}#cards.eight button{min-height:30px;font-size:14px;border-radius:11px;box-shadow:none}#cards b{width:28px}
   #say{min-height:0;font-size:14px;padding:6px 14px}#brain{display:none}#board{gap:3px}#board li{padding:0 8px;font-size:13px}#emotes{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;touch-action:pan-x}#emotes button{flex:none;min-height:36px;font-size:13px}

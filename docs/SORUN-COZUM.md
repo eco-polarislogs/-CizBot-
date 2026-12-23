@@ -43,7 +43,8 @@ Kalan risk: Kapışma tek kişilikte cihazda çalışır. Kod bilen biri, insan�
 | S5 | 3B desteklenmiyor | Robotun yüzü düz olarak gösterilir, oyun çalışır | `robot.js` | Çözüldü |
 | S6 | Oyuncu standı bırakıp gider | 2 dakika dokunulmazsa menüye döner | `main.js` | Çözüldü |
 | S7 | Elektrik gider, skor silinir | Skor önce geçici dosyaya yazılır, sonra yerine konur | `world.js` | Çözüldü |
-| S11 | Telefonda tarayıcı çubukları yer kaplayınca robot kâğıdın arkasında kalır | Menüdeki kâğıt ve düğmeler ekran boyuna göre küçülür. 375x553'ten büyük ekrana kadar denendi | `style.css` | Çözüldü |
+| S12 | Ücretsiz sunucunun işlemcisi zayıf, robot ağır düşünür | Hesaplama WebAssembly ile 6 kat hızlandı. Desteklemeyen cihazda JavaScript sürümü çalışır | `net.js`, `training/conv.c` | Çözüldü |
+| S11 | Telefonda robot çok küçük, konuşma balonu görünmüyor | Dikey düzen baştan yazıldı: robot kâğıdın arkasından bakar, balonu yanındadır, kâğıt kalan yere göre büyür. 320x568'den 1366x768'e kadar denendi | `style.css` | Çözüldü |
 | S9 | Ziyaretçi QR'ı göremez ya da Wi-Fi'ya bağlanamaz | QR açılış ekranında durur. `wifi.txt` dosyası varsa Wi-Fi'ya bağlayan ikinci bir QR da çıkar | `main.js`, `readWifi()` | Çözüldü |
 | S10 | Kalabalıkta takılma | Robotun düşünmesi odalara paylaştırıldı. 80 sanal cihaz ve 19 odada en kötü gecikme 649 ms'den 13 ms'ye indi | `server/index.js` | Çözüldü |
 | S8 | Güvenlik duvarı telefonları engeller | İlk açılışta "özel ağlar" için izin ver | | Sende |
@@ -57,6 +58,8 @@ Kalan risk: Kapışma tek kişilikte cihazda çalışır. Kod bilen biri, insan�
 | E3 | Oyuncunun robota karşı kozu yok | Sis bombası robotu kör eder. Robot da kartları karıştırır | `smoke()` | Çözüldü |
 | E4 | Tek kişi sıkılır | Kapışma: 5 çizimde bir robot sürüm atlar, hızlanır, renk değiştirir | `clash.js` | Çözüldü |
 | E5 | Tekrar oynamak için sebep yok | Seviye, 7 kalem, 8 rozet, rekor, günün en iyileri | `progress.js` | Çözüldü |
+| E8 | Online odada robot hiç bilemiyor, oyun tatsızlaşıyor | Robot eskiden 8 saniye bakmıyor, 14 saniye bulanık görüyordu; arkadaş bilince tur da bitiyordu. Artık ilk çizgiden 3 saniye sonra bakıyor, eminliği canlı görünüyor ve herkes bilince bir "son şans" alıyor. Gerçek insan çizimleriyle yapılan 120 turluk denemede (Orta) robot %43 önce bildi, %47 son şansta bildi, %11 bilemedi | `server/room.js` | Çözüldü |
+| E9 | Robotun tanımakta zorlandığı kelimeler çıkıyor | Ölçümde en zayıf 32 kelime çizim önerilerinden çıkarıldı | `words.js` | Çözüldü |
 | E7 | İlk kez gelen kuralı bilmez | Üç adımlık resimli anlatım ve robotun beklediği bir ısınma çizimi. Sergi bilgisayarında her yeni ziyaretçiye yeniden çıkar | `guide.js` | Çözüldü |
 | E6 | Zorluk ayarı tahminle yapılmış | Bilgisayar ölçümüyle kuruldu, gerçek oyuncuyla son ayar gerekli | `clash.js` | Sende: 5-10 kişiyle dene |
 

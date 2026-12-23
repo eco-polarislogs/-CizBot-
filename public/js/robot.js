@@ -272,8 +272,11 @@ function scene() {
     if (dt > 0.05 && dt < 0.5) { if (++slow > 45 && ratio > 0.6) { ratio *= 0.75; slow = 0; resize(); } } else slow = Math.max(0, slow - 1);
 
     const r = slot.getBoundingClientRect(), viewW = viewH * C.aspect, shown = r.height > 40;
-    const s = shown ? Math.min(((r.height / H) * viewH) / 4.3, ((r.width / W) * viewW) / 3.5) : 0.001;
-    want.set(((r.left + r.width / 2) / W - 0.5) * viewW, (0.5 - (r.top + r.height / 2) / H) * viewH - 0.2 * s, s, 0);
+    // Dikey ekranda robot kâğıdın arkasında durur: kutuya kafası sığar, gövdesi kâğıdın arkasına iner
+    const tall = H > W, high = (r.height / H) * viewH, wide = (r.width / W) * viewW;
+    const s = shown ? Math.min(high / (tall ? 2.85 : 4.3), wide / (tall ? 3.05 : 3.5)) : 0.001;
+    const top = (0.5 - r.top / H) * viewH, y = tall && s * 4.3 > high ? top - 2.35 * s : top - high / 2 - 0.2 * s;
+    want.set(((r.left + r.width / 2) / W - 0.5) * viewW, y, s, 0);
     const k = first ? 1 : 0.12;
     first = false;
     place.set(mix(place.x, want.x, k), mix(place.y, want.y, k), mix(place.z, want.z, k));

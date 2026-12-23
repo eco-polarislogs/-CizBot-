@@ -144,7 +144,7 @@ function robot(now, part) {
   else { const so = artSoFar(g.art, part); if (so.length) g.logits = seeStrokes(so); }
   if (!g.logits) return;
   const list = focusRead(g.logits, g.options.filter(i => !g.no.has(i)), Math.min(1, 0.35 + part), now), [top, p] = list[0];
-  brain([['Çizbot\'un eminliği', p]]); // kelimeyi göstermek kopya olurdu
+  brain([['Eminlik', p]]); // kelimeyi göstermek kopya olurdu
   if (top !== g.lead) { g.lead = top; g.since = now; }
   const forced = part >= 1 && now - g.t0 > g.time * 0.93;
   if (!forced && (now - g.t0 < g.time * g.earliest || p < g.sure || now - g.since < g.hold)) {
