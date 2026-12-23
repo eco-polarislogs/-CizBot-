@@ -2,7 +2,7 @@
   "appId": "com.ecren.cizbot",
   "appName": "Çizbot",
   "webDir": "www",
-  "backgroundColor": "#17103a",
+  "backgroundColor": "#0a1638",
   "android": {
     "allowMixedContent": false,
     "webContentsDebuggingEnabled": false

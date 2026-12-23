@@ -2,7 +2,7 @@
 const KEY = 'cizbot2';
 const START = {
   humans: 0, bots: 0, best: 0, clash: 0, level: 1, seen: [], gallery: [], name: '',
-  xp: 0, pen: 'klasik', badges: [], guides: [], beaten: 0, music: true, sound: true, buzz: true, form: 0,
+  xp: 0, pen: 'klasik', badges: [], guides: [], noInstall: false, beaten: 0, music: true, sound: true, buzz: true, form: 0,
 };
 export const save = { ...START };
 try {

@@ -4,6 +4,7 @@ import { paintArt, artColor, wipe } from '../paper.js';
 import { DRAWINGS, trace } from '../drawings.js';
 import { tension } from '../audio.js';
 import { pick } from '../store.js';
+import { offerInstall } from '../install.js';
 
 const CALLS = ['Ben de çizerim! Bu ne sence?', 'Bil bakalım ne çiziyorum?', 'Benimle yarışır mısın?', 'Aklını okuyabilirim. İnanmıyor musun?', 'İnsanlar mı daha zeki, ben mi?', 'Bir insan daha! Kolay lokma.', 'KAPIŞMA düğmesine basmaya cesaretin var mı?'];
 const BOOTH = ['Telefonunu çıkar, kodu okut, kapışalım!', 'İnsanlığın sana ihtiyacı var!', 'Hepiniz birden gelin, korkmuyorum!', 'Bil bakalım ne çiziyorum?'];
@@ -34,8 +35,9 @@ export const home = {
     $('modes').hidden = false;
     $('quit').hidden = true;
     $('hint').hidden = false;
+    offerInstall();
     tally();
   },
-  leave() { $('hint').hidden = true; },
+  leave() { $('hint').hidden = $('offer').hidden = true; },
   frame: attract,
 };

@@ -116,7 +116,7 @@ link.on('down', () => { $('invite').hidden = true; if (app.mode === home) tally(
 const fill = $('bar').firstElementChild;
 async function start() {
   try {
-    await Promise.all([loadBrain(p => { fill.style.width = `${Math.min(100, p * 100)}%`; }), connect(), document.fonts.ready]);
+    await Promise.all([loadBrain(p => { fill.style.width = `${Math.min(100, p * 100)}%`; }), Promise.race([connect(), new Promise(ok => setTimeout(ok, 2500))]), document.fonts.ready]);
   } catch {
     $('bootText').textContent = 'Çizbot uyanamadı. Bağlantını kontrol edip tekrar aç.';
     return;

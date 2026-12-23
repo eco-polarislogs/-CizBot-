@@ -118,6 +118,10 @@ label{display:block;text-align:left;font-weight:700;margin-bottom:12px}input{dis
 #guide{width:min(760px,95vw)}#gSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}#gSteps li{display:grid;justify-items:center;align-content:start;gap:3px;padding:14px 10px;border-radius:22px;background:#d9e6fa;line-height:1.15;font-size:17px}#gSteps svg{width:100%;max-width:150px;stroke:none;stroke-linecap:round}#gSteps b{font-size:21px;font-weight:800}
 .codes{display:flex;flex-wrap:wrap;justify-content:center;gap:20px;margin-top:16px}.codes figure{margin:0}.codes img{width:min(250px,60vw,46vh);border-radius:12px;display:block}.codes b,.codes span{display:block}.codes b{font-size:21px;margin-top:6px}.codes span{color:var(--bot);overflow-wrap:anywhere}
 
+/* ---- Telefona yükleme ---- */
+#offer{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 16px;border-radius:20px;background:var(--glass);font-weight:700;font-size:16px;line-height:1.1}#offer span{flex:1}#offer button{min-height:40px;padding:4px 16px;--f:var(--mint)}#offer button.round{width:40px;height:40px;padding:0;--f:#cfd9ea}
+#installSteps{display:grid;gap:10px;margin:18px 0 20px;text-align:left}#installSteps li{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:18px;background:#d9e6fa;font-size:18px;line-height:1.2}#installSteps li>b{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--yellow);font-size:20px}
+
 /* ---- Geçiş ve açılış ---- */
 #wipe{position:fixed;inset:0;z-index:25;background:var(--ink);clip-path:polygon(-30% 0,-30% 0,-60% 100%,-60% 100%);pointer-events:none}#wipe.go{animation:wipe .55s cubic-bezier(.6,0,.3,1)}@keyframes wipe{45%,55%{clip-path:polygon(-30% 0,130% 0,130% 100%,-60% 100%)}100%{clip-path:polygon(130% 0,130% 0,130% 100%,130% 100%)}}
 #boot{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--ink);transition:opacity .4s,visibility .4s}body:not(.booting) #boot{opacity:0;visibility:hidden}
@@ -131,7 +135,7 @@ label{display:block;text-align:left;font-weight:700;margin-bottom:12px}input{dis
   #left,#right{display:contents}
   #game{gap:0 8px;grid-template:"hud hud" auto "bot say" minmax(clamp(100px,20dvh,270px),1fr) "bot brain" auto "info info" auto "fit fit" minmax(0,calc(75vw - 4px)) "play play" auto "acts acts" auto "emo emo" auto/minmax(0,.92fr) minmax(0,1fr)}
   #hud{grid-area:hud;gap:8px;flex-wrap:wrap}#bot{grid-area:bot}#say{grid-area:say;align-self:center}#brain{grid-area:brain;padding-bottom:6px}#fit{grid-area:fit;margin:8px 7px 9px}
-  #cards,#modes{grid-area:play}#actions{grid-area:acts;padding:4px 0 6px}#emotes{grid-area:emo}#invite,#booth{grid-area:info;margin:8px 0 5px}
+  #cards,#modes{grid-area:play}#actions{grid-area:acts;padding:4px 0 6px}#emotes{grid-area:emo}#invite,#booth{grid-area:info;margin:8px 0 5px}#offer{grid-area:info;margin:0 0 2px}
   #say{min-height:0;margin:8px 0;padding:10px 14px;border-radius:22px;font-size:clamp(16px,4.6vw,27px);line-height:1.14}#say::after{left:-7px;bottom:auto;top:calc(50% - 10px);width:20px;height:20px}
   #race{height:40px;padding:0 10px;gap:5px;font-size:14px}#race b{font-size:19px}.busy #race span{display:none}.busy #race{flex:1 1 90px}
   #hearts svg{width:25px;height:25px}#points{padding:3px 11px;font-size:18px}
@@ -157,13 +161,14 @@ label{display:block;text-align:left;font-weight:700;margin-bottom:12px}input{dis
 @media(max-aspect-ratio:1/1) and (min-height:790px){#game{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}}
 @media(max-aspect-ratio:1/1) and (max-width:700px){#invite{display:none}#hint{font-size:clamp(13px,4vw,19px);bottom:5%}#hint span{padding:5px 16px;white-space:nowrap}}
 @media(max-aspect-ratio:1/1) and (max-height:620px){
-  #hud{min-height:44px}button.round{width:44px;height:44px}#collection{min-height:44px}#race{height:34px}#say{padding:7px 12px;font-size:16px}
+  #offer{display:none}  #hud{min-height:44px}button.round{width:44px;height:44px}#collection{min-height:44px}#race{height:34px}#say{padding:7px 12px;font-size:16px}
   #clash small{display:none}#modes{gap:9px 7px}#modes #clash{min-height:46px}#modes button:not(#clash){min-height:72px;padding-top:6px}#modes svg{width:32px;height:32px}#fit{margin:7px}#actions button{min-height:44px}
 }
 @media(max-aspect-ratio:1/1) and (max-width:350px){
   #hud{gap:5px}#logo{font-size:36px}#collection{padding:4px 10px 4px 8px;font-size:14px}.busy #race{flex-basis:70px;padding:0 8px}#hearts{gap:2px}#hearts svg{width:20px;height:20px}#points{padding:3px 8px;font-size:16px}#board{margin:0 50px}
 }
 @media(max-aspect-ratio:1/1){#stamp{font-size:clamp(30px,11vw,92px);line-height:1.02;padding:0 10px}}
+@media(min-aspect-ratio:1/1){#offer{display:none}}
 /* ---- Telefon: yatay. Kartlar kâğıdın yanına geçer ---- */
 @media(min-aspect-ratio:1/1) and (max-height:520px){
   #game{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:7px}#hud{min-height:44px}#race{height:38px}button{min-height:42px}button.round{width:44px;height:44px}

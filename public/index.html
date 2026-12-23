@@ -48,6 +48,7 @@
       <div id="rule"></div><div id="time"></div>
     </div></div>
     <div id="cards" hidden></div>
+    <div id="offer" hidden><span>Çizbot'u telefonuna yükle</span><button id="offerOk">Yükle</button><button id="offerNo" class="round" aria-label="Kapat">✕</button></div>
     <nav id="modes">
       <button id="clash"><svg><use href="#i-bolt"/></svg><strong>KAPIŞMA</strong><small>Aynı çizim. Önce kim bilecek?</small></button>
       <button id="mind"><svg><use href="#i-pen"/></svg><strong>Aklındakini çiz</strong></button>
@@ -85,6 +86,7 @@
   <div class="row"><span>Ses efektleri</span><button class="switch" id="sound" role="switch"></button></div>
   <div class="row" id="buzzRow"><span>Titreşim</span><button class="switch" id="buzz" role="switch"></button></div>
   <div class="row" id="fullRow"><span>Tam ekran</span><button class="switch" id="full" role="switch"></button></div>
+  <div class="row" id="installRow" hidden><span>Telefonuna yükle</span><button id="installBtn">Yükle</button></div>
   <button class="go" data-close>Tamam</button>
   <p class="fine"><button id="boothOpen" class="link">Sergi ekranını aç</button><a class="link" href="gizlilik.html" target="_blank" rel="noopener">Gizlilik</a></p>
 </dialog>
@@ -101,6 +103,8 @@
 <dialog id="guide"><h2 id="gTitle"></h2><ol id="gSteps"></ol><p id="gFoot"></p><button class="go" id="gOk"></button></dialog>
 
 <dialog id="phone"><h2>Telefonunla oyna</h2><div class="codes"><figure class="wifi" hidden><img class="wifiQr" alt="Wi-Fi ağına bağlanma QR kodu"><figcaption><b>1. Wi-Fi'ye bağlan</b><span class="wifiName"></span></figcaption></figure><figure><img id="phoneQr" alt="Oyunu açan QR kod"><figcaption><b id="phoneTitle">Oyunu aç</b><span id="phoneUrl"></span></figcaption></figure></div><p class="how"></p><button class="go" data-close>Tamam</button></dialog>
+
+<dialog id="installer"><h2>Telefonuna yükle</h2><ol id="installSteps"></ol><button class="go" data-close>Tamam</button><p class="fine"><a class="link" id="apk" rel="noopener">Olmadıysa Android için APK indir</a></p></dialog>
 
 <dialog id="lobby">
   <form id="enter">

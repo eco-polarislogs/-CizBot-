@@ -21,13 +21,19 @@ export async function connect() {
   try {
     const res = await fetch(link.url('/saglik'), { cache: 'no-store' });
     if (!res.ok || !(await res.json()).ok) return;
-  } catch { return; }
+  } catch {
+    if (SERVER) setTimeout(connect, 15_000); // telefon uygulaması: internet gelince bağlanır
+    return;
+  }
   link.socket = globalThis.io(SERVER || undefined, { transports: ['websocket', 'polling'], reconnectionDelayMax: 4000 });
   link.socket.on('connect', () => { link.up = true; tell('up'); });
   link.socket.on('disconnect', () => { link.up = false; tell('down'); });
   link.socket.on('world', w => { link.world = w; });
   link.socket.onAny((event, data) => tell(event, data));
 }
+
+/** Sunucu uzakta ve henüz yanıt vermedi (ücretsiz sunucu uyandırılıyor olabilir) */
+export const waking = () => !link.up && (Boolean(SERVER) || location.protocol === 'https:') && navigator.onLine;
 
 export async function address(code = '') {
   try { return await (await fetch(link.url(`/api/adres?oda=${code}`))).json(); } catch { return null; }

@@ -5,7 +5,7 @@ import { addPoints, paint, paper, wipe } from '../paper.js';
 import { TUNE, beep, buzz, sfx } from '../audio.js';
 import { FX } from '../effects.js';
 import { BOT } from '../robot.js';
-import { address, link } from '../link.js';
+import { address, link, waking } from '../link.js';
 import { badge, beat, earn } from '../progress.js';
 import { pick, save, store } from '../store.js';
 
@@ -189,6 +189,7 @@ export const online = {
     lost = false;
     wipe();
     document.body.classList.add('online');
+    if (!link.up && waking()) return dialog('Sunucu uyanıyor', 'Bir süredir kimse oynamamış. Bir dakika sonra tekrar dene, o sırada Çizbot\'la kapışabilirsin.', 'Tekrar dene', () => go(online, code, back), true);
     if (!link.up) return dialog('Online oda kapalı', 'Bunun için Çizbot sunucusu gerekli. Sergi bilgisayarındaki QR kodu okutarak ya da oyunu BASLAT ile açarak bağlanabilirsin.', 'Tamam', () => go(app.home));
     say('Arkadaşların gelsin, hepinizi yenerim!', 'win');
     if (back) { seat(back); return resume(); }

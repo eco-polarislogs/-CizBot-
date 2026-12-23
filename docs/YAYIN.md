@@ -12,24 +12,22 @@ Başka bir yerde yayınlamak için `Dockerfile` da hazır. Ortam değişkenleri:
 
 ## 2. Android uygulaması
 
-Gerekenler: Node.js 24 veya üstü, Android Studio. Uygulama kimliği `com.ecren.cizbot`; mağazaya ilk yüklemeden sonra değiştirilemez, istersen önce `mobil/capacitor.config.json` içinde değiştir.
+`main` dalına her push'ta GitHub testleri çalıştırır, APK'yı derler ve **Releases** sayfasına koyar (`.github/workflows/apk.yml`). Bilgisayarına bir şey kurman gerekmez. Durumu deponun **Actions** sekmesinden izle.
 
-PowerShell'de:
+Bu APK deneme anahtarıyla imzalıdır: elden dağıtmak ve sergi için uygundur, Play Console'a yüklenmez.
 
-```
-cd mobil
-npm install
-$env:SUNUCU="https://cizbot.onrender.com"
-npm run ekle
-npm run ac
-```
+**Play Console paketi (.aab) için** kendi yayın anahtarın gerekir. Android Studio ile bir `.jks` anahtarı oluştur, iki ayrı yerde yedekle, GitHub'a dosya olarak koyma. Sonra depoda **Settings > Secrets and variables > Actions** altına şunları ekle:
 
-Oyunu sonra değiştirirsen `npm run guncelle` yeterli.
+| Ad | Değer |
+| --- | --- |
+| `ANAHTAR_BASE64` | Anahtar dosyasının base64 hali: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("anahtar.jks"))` |
+| `ANAHTAR_SIFRE` | Anahtar dosyasının şifresi |
+| `ANAHTAR_ADI` | Anahtarın adı (alias) |
+| `ANAHTAR_ADI_SIFRE` | O anahtarın şifresi |
 
-- **Simge:** Android Studio'da `app > New > Image Asset`, dosya `public/icons/icon-maskable-512.png`.
-- **Paket:** `Build > Generate Signed App Bundle`. Anahtar dosyasını ve şifresini iki ayrı yerde yedekle, GitHub'a koyma.
+Bir sonraki derlemede `play-console-paketi` dosyası Actions sayfasında çıkar.
 
-Önce kendi telefonunda dene: çizim, ses, titreşim, geri tuşu, online oda, uçak modunda tek kişilik modlar.
+Uygulama kimliği `com.ecren.cizbot`; mağazaya ilk yüklemeden sonra değiştirilemez. Bilgisayarında derlemek istersen: `cd mobil`, `npm install`, `$env:SUNUCU="https://cizbot.onrender.com"`, `npm run ekle`, `npx cap open android` (Node.js 24 ve Android Studio gerekir).
 
 ## 3. Play Console
 
