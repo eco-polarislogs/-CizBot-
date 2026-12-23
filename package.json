@@ -1,6 +1,6 @@
 {
   "name": "cizbot",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "description": "İnsan mı, yapay zekâ mı? Robotla çizim kapışması: telefonda, bilgisayarda ve sergide",
   "type": "module",
   "main": "server/index.js",

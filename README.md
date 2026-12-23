@@ -42,7 +42,7 @@ Robotla çizim kapışması. Telefonda, bilgisayarda ve sergide.
 <img src="magaza/ekran-telefon.png" width="760" alt="Telefonda açılış, Kapışma ve anlatım ekranları">
 </div>
 
-**Üç zorluk:** Kolay (uykulu robot), Orta (başa baş), Zor (acımaz). **Dört renkli kalem** çizenin köşesinde durur; seviye atladıkça özel kalemler açılır.
+**Üç zorluk:** Kolay (uykulu robot), Orta (başa baş), Zor (acımaz). Çizenin **beş kalemi** var: renk geçişli kalemi ve dört ana renk. Seviye atladıkça yeni özel kalemler açılır.
 
 ## Nasıl oynanır, ne gerekir?
 

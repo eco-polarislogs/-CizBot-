@@ -13,11 +13,11 @@ function gradient(c, colors = INK) {
   return g;
 }
 
-// Çizenin köşedeki dört ana rengi. -1: koleksiyondan seçtiği özel kalem
+// Çizenin dört ana rengi. -1: kendi renk geçişli kalemi
 export const PALETTE = [['Kırmızı', '#e3173e'], ['Mavi', '#1f5bff'], ['Sarı', '#f2c200'], ['Yeşil', '#12a150']];
 
 // inks: her çizginin rengi (strokes ile aynı sırada)
-export const paper = { strokes: [], inks: [], color: 1, pen: null, lift: 0, rev: 0, mouse: [400, 300] };
+export const paper = { strokes: [], inks: [], color: -1, pen: null, lift: 0, rev: 0, mouse: [400, 300] };
 
 export function drawStrokes(c, strokes) {
   c.lineCap = c.lineJoin = 'round';
@@ -71,7 +71,6 @@ export function listen({ canDraw, onStart, onInk }) {
     try { el.setPointerCapture(e.pointerId); } catch { /* bazı kalemlerde yok */ }
     const p = at(e);
     paper.pen = true;
-    el.parentElement.classList.add('inking');
     addPoints([p], true);
     onInk(p, true);
   };
@@ -83,7 +82,7 @@ export function listen({ canDraw, onStart, onInk }) {
     onInk(p, false);
     FX.spark(e.clientX, e.clientY, PALETTE[paper.color] ? [PALETTE[paper.color][1]] : pen().colors);
   };
-  el.onpointerup = el.onpointercancel = () => { el.parentElement.classList.remove('inking'); if (paper.pen) { paper.pen = null; paper.lift = performance.now(); } };
+  el.onpointerup = el.onpointercancel = () => { if (paper.pen) { paper.pen = null; paper.lift = performance.now(); } };
 }
 
 /**
@@ -162,16 +161,15 @@ export function paintDots(img, shown, all = false) {
   }
 }
 
-/** Köşedeki renkler. Koleksiyondan özel kalem seçildiyse beşinci sırada o da durur */
+/** Kâğıdın altındaki kalemler: önce oyuncunun renk geçişli kalemi, sonra dört ana renk */
 export function palette() {
-  const own = pen(), list = own.id === 'klasik' ? PALETTE : [...PALETTE, [`${own.name} kalem`, `linear-gradient(135deg,${own.colors})`]];
-  if (paper.color === -1 && own.id === 'klasik') paper.color = 1;
+  const own = pen(), list = [[`${own.name} kalem`, `linear-gradient(135deg,${own.colors})`], ...PALETTE];
   $('palette').replaceChildren(...list.map(([name, color], i) => {
-    const b = document.createElement('button'), at = PALETTE[i] ? i : -1;
+    const b = document.createElement('button');
     b.style.background = color;
     b.setAttribute('aria-label', name);
-    b.setAttribute('aria-pressed', paper.color === at);
-    b.onclick = () => { paper.color = at; palette(); };
+    b.setAttribute('aria-pressed', paper.color === i - 1);
+    b.onclick = () => { paper.color = i - 1; palette(); };
     return b;
   }));
 }
