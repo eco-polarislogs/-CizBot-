@@ -11,6 +11,7 @@ import { doodles, focusRead, result, seeImage, seeStrokes, words } from '../brai
 import { badge, beat, earn } from '../progress.js';
 import { link } from '../link.js';
 import { pick, save, shuffle, store } from '../store.js';
+import { taunt } from '../taunts.js';
 
 const STAGE = 5; // kaç çizimde bir yeni sürüm
 let g;
@@ -80,7 +81,8 @@ function end(winner, line) {
     save.humans++;
     beat();
     stamp(g.streak > 2 ? `SERİ x${g.streak}` : pick(['İNSAN!', 'HIZLISIN!', 'SÜPER!']), 'human');
-    say(line ?? pick(['Nasıl bildin?!', 'Bu sayılmaz, hazır değildim!', `${answer}... tam söyleyecektim!`, 'İnsan beyni... etkileyici.']), 'lose');
+    BOT.crash(g.streak % 3 === 0); // üst üste üçüncüde tamamen dağılır
+    say(line ?? (g.streak % 3 === 0 || Math.random() < 0.6 ? taunt('broken') : `${answer}... tam söyleyecektim!`), 'lose');
     beep(...TUNE.win);
     FX.burst(r.left + r.width / 2, r.top + r.height / 2);
     if (g.streak === 5) { badge('seri'); FX.party(); }
@@ -91,14 +93,14 @@ function end(winner, line) {
     g.bots++;
     save.bots++;
     stamp(winner === 'time' ? 'SÜRE BİTTİ' : 'ÇİZBOT!', 'bot');
-    say(line ?? pick([`${answer}! Çok kolaydı.`, `${answer}. Sıradaki?`, 'Yapay zekâ 1, insan 0.', `Biip! ${answer}.`]), 'win');
+    say(line ?? `${answer}! ${taunt('ahead')}`, 'win');
     sfx.hurt();
   }
   store();
   hearts();
   points();
   race(g.humans, g.bots);
-  later(1900, () => {
+  later(winner === 'human' ? (g.streak % 3 === 0 ? 3400 : 2300) : 2300, () => {
     if (g.lives <= 0) return finish();
     g.i++;
     g.i % STAGE ? round() : upgrade();
@@ -114,7 +116,7 @@ function upgrade() {
   wipe();
   cards([]);
   stamp(`ÇİZBOT v${v}.0`, 'bot', 2200);
-  say(v === 3 ? 'Güncellendim! Artık 6 kart var.' : 'Güncellendim! Şimdi daha hızlıyım.', 'angry');
+  say(v === 3 ? 'Güncellendim! Artık 6 kart var.' : `Güncellendim! ${taunt('back')}`, 'angry');
   sfx.level();
   buzz(60, 60, 60);
   if (v === 4) badge('surum');
@@ -179,7 +181,7 @@ export const clash = {
     if (!g.t0 || g.over || !(i in g.options) || g.no.has(g.options[i])) return;
     if (g.options[i] === g.q.word) return end('human');
     markCard(i, 'wrong');
-    end('bot', `${words[g.options[i]].ad} mı? Hayır, ${words[g.q.word].ad}!`);
+    end('bot', `${taunt('wrong')} Cevap: ${words[g.q.word].ad}.`);
   },
   frame(now) {
     if (!g.t0 || g.over) return;
@@ -194,6 +196,6 @@ export const clash = {
     timeBar(1 - t / g.time);
     rule(`${g.i + 1}. çizim, ${seconds(g.time - t)}`);
     robot(now, part);
-    if (!g.over && t >= g.time) end('time', `Süre bitti! Cevap: ${words[g.q.word].ad}.`);
+    if (!g.over && t >= g.time) end('time', `${taunt('nobody')} Cevap: ${words[g.q.word].ad}.`);
   },
 };

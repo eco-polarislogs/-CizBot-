@@ -25,6 +25,8 @@ Robotla çizim kapışması. Telefonda, bilgisayarda ve sergide.
 
 ![Kapışma modu](magaza/ekran-kapisma.png)
 
+Çizbot kibirlidir: önce bilince laf sokar. Kaybedince vidaları, kulakları ve sonunda kafası dökülür, sonra söylene söylene kendini toplar.
+
 ## Oyun modları
 
 | | Mod | Nasıl oynanır? |

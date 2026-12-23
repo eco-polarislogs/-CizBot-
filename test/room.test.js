@@ -69,7 +69,7 @@ test('robot, çizim başladıktan sonra makul sürede bilir', () => {
     g.mind.word = g.room.word;
     g.wait(4000); // çizen kişi biraz düşündü
     g.room.draw('a', { p: line, new: true });
-    g.wait(RULES.robotShutMs[level] + RULES.robotFocusMs[level] + 1500);
+    g.wait(RULES.robotTempo[level] * RULES.robotAim[level] * (1 + RULES.robotLuck) + 1500);
     assert.equal(g.room.robot.done, true);
   }
 });
@@ -105,9 +105,9 @@ test('robot gözü kapalıyken tahmin etmez, sonra bilir ama kelimeyi söylemez'
   toDraw(g);
   g.mind.word = g.room.word;
   g.room.draw('a', { p: line, new: true });
-  g.wait(RULES.robotShutMs[0] - 200);
+  g.wait(g.room.robot.goal * 0.3 - 200);
   assert.equal(g.room.robot.done, false);
-  g.wait(RULES.robotFocusMs[0] + 2000);
+  g.wait(g.room.robot.goal + 2000);
   assert.equal(g.room.robot.done, true);
   assert.ok(g.room.robot.score > 0);
   assert.equal(g.room.phase, 'draw');
@@ -147,7 +147,7 @@ test('robot bildiği halde bazen yanlış kelime söyler', () => {
   toDraw(g);
   g.mind.word = g.room.word;
   g.room.draw('a', { p: line, new: true });
-  g.wait(RULES.robotShutMs[0] + RULES.robotFocusMs[0] + 1500);
+  g.wait(g.room.robot.goal + 1500);
   assert.ok(g.out.b.some(e => e[0] === 'news' && e[1].kind === 'robotWrong'));
 });
 
@@ -156,7 +156,7 @@ test('sis bombası robotu durdurur, turda bir kez atılır', () => {
   toDraw(g);
   g.mind.word = g.room.word;
   g.room.draw('a', { p: line, new: true });
-  g.wait(RULES.robotShutMs[2]);
+  g.wait(g.room.robot.goal * 0.3);
   g.room.smoke('b');
   assert.equal(g.room.smoked, false);
   g.room.smoke('a');
@@ -218,20 +218,21 @@ test('hiç çizmeyenin turu geçilir', () => {
   assert.equal(g.room.phase, 'reveal');
 });
 
-test('robot kazandıkça yavaşlar, kaybettikçe hızlanır', () => {
-  const g = setup();
+test('robot temposunu insanın hızına göre ayarlar', () => {
+  const g = setup({ chance: 0.5 });
   toDraw(g);
-  g.mind.word = g.room.word;
+  const start = g.room.robot.tempo;
   g.room.draw('a', { p: line, new: true });
-  g.wait(40_000);
-  assert.equal(g.room.robot.done, true);
-  g.room.guess('b', g.room.cards.indexOf(g.room.word));
-  assert.equal(g.room.robot.form, RULES.robotStart + 1);
+  g.wait(2000);
+  g.room.guess('b', g.room.cards.indexOf(g.room.word)); // hızlı insan
+  const fast = g.room.robot.tempo;
+  assert.ok(fast < start / 2 + 1000);
   while (g.room.phase !== 'choose') g.wait(100);
   g.room.choose('b', 0);
   g.wait(RULES.readyMs);
+  g.mind.word = g.room.word;
   g.room.draw('b', { p: line, new: true });
-  g.room.guess('a', g.room.cards.indexOf(g.room.word));
-  g.wait(RULES.lastMs);
-  assert.equal(g.room.robot.form, RULES.robotStart);
+  g.wait(20_000); // yavaş insan: robot önce bilir ve sonraki tur için gevşer
+  assert.equal(g.room.robot.done, true);
+  assert.ok(g.room.robot.tempo > fast);
 });

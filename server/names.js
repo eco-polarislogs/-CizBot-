@@ -19,6 +19,6 @@ export function isRude(name) {
 }
 
 export function cleanName(input) {
-  const name = String(input ?? '').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14).trim();
+  const name = String(input ?? '').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 18).trim();
   return !name || isRude(name) ? randomName() : name;
 }

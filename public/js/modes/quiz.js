@@ -7,6 +7,8 @@ import { artColor, paintArt, wipe } from '../paper.js';
 import { DRAWINGS, trace } from '../drawings.js';
 import { FX } from '../effects.js';
 import { pick, save, shuffle, store } from '../store.js';
+import { BOT } from '../robot.js';
+import { taunt } from '../taunts.js';
 
 // level: çizimin zorluğu. up: ters, fade: silinen mürekkep, spin: dönen kâğıt, dark: fener
 const ROUNDS = [
@@ -67,7 +69,8 @@ function answer(i) {
     earn(5);
     if (g.r.dark) badge('karanlik');
     stamp(g.streak > 2 ? `SERİ x${g.streak}` : 'BİLDİN!', 'human');
-    say(`${g.name}, doğru! +${gain} puan`, 'lose');
+    BOT.crash(g.streak % 3 === 0);
+    say(`${g.name}, doğru! ${taunt('broken')}`, 'lose');
     beep(...TUNE.win);
     if (g.streak > 2) FX.party();
   } else {
@@ -75,14 +78,14 @@ function answer(i) {
     save.bots++;
     g.bots++;
     stamp(i === null ? 'SÜRE BİTTİ' : 'OLMADI!', 'bot');
-    say(`${i === null ? 'Süre bitti!' : 'Yanlış!'} Cevap: ${g.name}.`, 'win');
+    say(`${taunt(i === null ? 'nobody' : 'wrong')} Cevap: ${g.name}.`, 'win');
     sfx.hurt();
   }
   points();
   store();
   race(g.humans, g.bots);
   paintArt(g.art, { finished: true, color: g.color });
-  later(2600, () => (++g.i < ROUNDS.length ? ask() : end()));
+  later(g.streak && g.streak % 3 === 0 ? 3500 : 2600, () => (++g.i < ROUNDS.length ? ask() : end()));
 }
 
 function end() {
@@ -113,7 +116,7 @@ export const quiz = {
     timeBar(1 - t / r.t);
     rule(`${g.i + 1}/${ROUNDS.length} ${r.name}, ${seconds((r.t - t) * 1000)}`);
     if (tip && part < 1) { gaze(...tip); if (!r.dark && Math.random() < 0.4) FX.spark(...tip); }
-    if (sinceSaid() > 3400) say(pick(['Hâlâ bilemedin mi?', 'Az kaldı, puan eriyor!', 'Sanatıma hayran kaldın, değil mi?', `Belki de ${pick(g.options).toLocaleLowerCase('tr')} çiziyorum...`]));
+    if (sinceSaid() > 3400) say(pick(['Hâlâ bilemedin mi?', 'Az kaldı, puan eriyor!', 'Bunu da mı bilemiyorsun?', 'Sanatıma hayran kaldın, değil mi?', `Belki de ${pick(g.options).toLocaleLowerCase('tr')} çiziyorum...`]));
     if (t >= r.t) answer(null);
   },
 };

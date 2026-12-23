@@ -1,6 +1,8 @@
 // 3B sahne: Çizbot, podyumu ve iki tarafın uçan eşyaları. Tüm ekranı kaplar, arayüzün arkasında durur.
 // Robot, #bot kutusunun olduğu yere yerleşir; kutu taşınınca robot da oraya kayar.
 import '../vendor/three.min.js';
+import { createCrash } from './crash.js';
+import { FX } from './effects.js';
 const THREE = globalThis.THREE;
 
 const slot = document.getElementById('bot');
@@ -16,11 +18,12 @@ const MOODS = {
   hide: { h: 12, h2: 12, arc: 0, tilt: 0, smile: 30, open: 0, c: [110, 225, 255] },
   win: { h: 100, h2: 100, arc: 1, tilt: 0, smile: 46, open: 1, c: [120, 255, 190] },
   lose: { h: 128, h2: 128, arc: 0, tilt: 0.3, smile: -34, open: 0, c: [255, 120, 165] },
+  broken: { h: 60, h2: 60, arc: 0, tilt: 0, smile: -20, open: 0, c: [255, 80, 110] },
   angry: { h: 70, h2: 70, arc: 0, tilt: -0.34, smile: -14, open: 0, c: [255, 90, 90] },
 };
 const HANDS = {
   idle: [[1.12, -0.85, 0.25, 0]], think: [[1.12, -0.85, 0.25, 0], [0.62, -0.36, 1.02, -0.5]],
-  hide: [[0.45, 0.74, 1.3, -0.25]], win: [[1.55, 0.95, 0.2, 0.2]], lose: [[1.12, 1.28, 0.55, 0.9]], angry: [[1.3, -0.3, 0.7, 0.3]],
+  hide: [[0.45, 0.74, 1.3, -0.25]], win: [[1.55, 0.95, 0.2, 0.2]], lose: [[1.12, 1.28, 0.55, 0.9]], broken: [[1.2, -1.05, 0.3, -0.4]], angry: [[1.3, -0.3, 0.7, 0.3]],
 };
 const SKINS = ['#0f3cff', '#0a9d8f', '#7a35ff', '#d81e6a', '#2a2540']; // sürüm yükseldikçe gövde rengi değişir
 
@@ -37,6 +40,7 @@ function drawFace(t) {
   g.shadowBlur = 0;
   g.fillStyle = '#070b26';
   g.fillRect(0, 0, 640, 440);
+  if (mood === 'broken') return drawBroken(t);
   g.fillStyle = g.strokeStyle = g.shadowColor = color;
   g.shadowBlur = phone ? 0 : 34;
   g.lineCap = 'round';
@@ -91,9 +95,51 @@ function drawFace(t) {
   g.globalAlpha = 1;
 }
 
-let skin = 0;
+/** Bozuk ekran: X gözler, karıncalanma, yatay kayma ve çatlak */
+function drawBroken(t) {
+  const n = Math.floor(t * 14), off = n % 9 === 0, jump = n % 5 === 0 ? Math.sin(n * 7) * 34 : 0;
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = `rgba(${i % 3 ? '120,200,255' : '255,90,140'},${Math.random() * 0.35})`;
+    g.fillRect(Math.random() * 640, Math.random() * 440, 8 + Math.random() * 60, 3 + Math.random() * 5);
+  }
+  if (!off) {
+    g.strokeStyle = '#ff5c86';
+    g.lineCap = 'round';
+    g.lineWidth = 24;
+    g.beginPath();
+    for (const s of [-1, 1]) { const x = 320 + s * 120 + jump, y = 165; g.moveTo(x - 42, y - 42); g.lineTo(x + 42, y + 42); g.moveTo(x + 42, y - 42); g.lineTo(x - 42, y + 42); }
+    g.stroke();
+    g.lineWidth = 15;
+    g.beginPath();
+    for (let x = -80; x <= 80; x += 8) g.lineTo(320 + x - jump, 316 + Math.sin(x / 13 + t * 9) * 15);
+    g.stroke();
+  }
+  g.strokeStyle = '#ffffffc0'; // camdaki çatlak
+  g.lineWidth = 5;
+  g.beginPath();
+  for (const [a, b, c, d, e, f] of [[430, 0, 402, 90, 452, 150], [452, 150, 400, 220, 436, 300], [402, 90, 330, 70, 290, 100], [452, 150, 540, 170, 640, 140]]) { g.moveTo(a, b); g.lineTo(c, d); g.lineTo(e, f); }
+  g.stroke();
+}
+
+let skin = 0, after = '', wreck = null;
 export const BOT = {
-  mood(m) { if (m !== mood) { mood = m; since = performance.now() / 1000; } },
+  /** Kaybetti: big ise tamamen dağılır, değilse bir parçası kopar. lie: yerde kalma süresi (sn) */
+  crash(big = false, lie = big ? 2.3 : 1.1) {
+    if (calm) return BOT.mood('lose');
+    after ||= 'lose';
+    mood = 'broken';
+    since = performance.now() / 1000;
+    wreck?.start(since, big, lie);
+    if (!wreck) setTimeout(() => { const m = after; after = ''; BOT.mood(m || 'idle'); }, lie * 1000);
+    if (big) setTimeout(() => FX.fume(BOT.spot()), 700);
+    const [x, y] = BOT.spot();
+    setTimeout(() => FX.burst(x, y, ['#ffd42e', '#ffffff', '#7fd8ff']), big ? 420 : 160);
+  },
+  mood(m) {
+    if (mood === 'broken') { after = m; if (m !== 'lose') wreck?.hurry(performance.now() / 1000); return; }
+    if (m !== mood) { mood = m; since = performance.now() / 1000; }
+  },
+  mood2(m) { mood = m; since = performance.now() / 1000; },
   look(x, y) { tx = x; ty = y; },
   talk() { talking = performance.now() / 1000 + 0.9; },
   skin(i) { skin = i % SKINS.length; },
@@ -184,12 +230,15 @@ function scene() {
   const tex = new THREE.CanvasTexture(F);
   tex.colorSpace = THREE.SRGBColorSpace;
   add(head, soft(1, 0.67, 0.26, 5), shiny('#04061a', { roughness: 0.2, envMapIntensity: 0.55, emissive: '#fff', emissiveMap: tex, emissiveIntensity: 1.05 }), 0, 0, 0.8).castShadow = false;
-  for (const s of [-1, 1]) {
-    const side = (r, h) => tube(r, r, h).rotateZ(Math.PI / 2);
-    add(head, side(0.36, 0.2), white, s * 1.32);
-    add(head, new THREE.TorusGeometry(0.33, 0.085, 20, 48), gold, s * 1.42).rotation.y = Math.PI / 2;
-    add(head, side(0.2, 0.1), metal, s * 1.42);
-  }
+  const ears = [-1, 1].map(s => {
+    const side = (r, h) => tube(r, r, h).rotateZ(Math.PI / 2), ear = new THREE.Group();
+    ear.position.x = s * 1.32;
+    head.add(ear);
+    add(ear, side(0.36, 0.2), white);
+    add(ear, new THREE.TorusGeometry(0.33, 0.085, 20, 48), gold, s * 0.1).rotation.y = Math.PI / 2;
+    add(ear, side(0.2, 0.1), metal, s * 0.1);
+    return ear;
+  });
   add(head, tube(0.16, 0.22, 0.12, 32), white, 0, 0.96);
   const antenna = new THREE.Group();
   antenna.position.y = 1;
@@ -216,6 +265,22 @@ function scene() {
   add(podium, tube(1.35, 1.42, 0.2, 72), white);
   const ring = add(podium, new THREE.TorusGeometry(1.37, 0.04, 14, 90), new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffb52e', emissiveIntensity: 2 }), 0, -0.02);
   ring.rotation.x = Math.PI / 2;
+
+  // Dağılınca saçılan vida, somun ve yaylar
+  class Coil extends THREE.Curve { getPoint(k, p = new THREE.Vector3()) { const q = k * Math.PI * 10; return p.set(Math.cos(q) * 0.11, (k - 0.5) * 0.6, Math.sin(q) * 0.11); } }
+  const junk = Array.from({ length: phone ? 9 : 14 }, (_, i) => {
+    const j = new THREE.Group();
+    if (i % 3 === 0) add(j, new THREE.TubeGeometry(new Coil(), 60, 0.026, 6), metal);
+    else if (i % 3 === 1) add(j, new THREE.TorusGeometry(0.11, 0.05, 8, 6), gold);
+    else { add(j, tube(0.05, 0.05, 0.26, 12), metal); add(j, tube(0.11, 0.11, 0.08, 6), metal, 0, 0.15); }
+    j.visible = false;
+    bot.add(j);
+    return j;
+  });
+  wreck = createCrash({ bot, junk, parts: {
+    antenna: { obj: antenna, home: head, r: 0.12 }, earL: { obj: ears[0], home: head, r: 0.3 }, earR: { obj: ears[1], home: head, r: 0.3 },
+    handL: { obj: hands[0], home: bot, r: 0.2 }, handR: { obj: hands[1], home: bot, r: 0.2 }, head: { obj: head, home: bot, r: 0.98 }, body: { obj: body, home: bot, r: 0.42 },
+  } });
 
   // Uçan eşyalar: insan tarafında kalemler, robot tarafında çipler ve dişliler
   const floaters = [];
@@ -261,7 +326,7 @@ function scene() {
   addEventListener('resize', resize);
   resize();
   const hand = [-1, 1].map(s => new THREE.Vector4(s * 1.1, -0.8, 0.2, 0)), want = new THREE.Vector4(), tint = new THREE.Color();
-  let first = true;
+  let first = true, lean = 0;
 
   function tick(n) {
     requestAnimationFrame(tick);
@@ -293,15 +358,21 @@ function scene() {
     tex.needsUpdate = true;
     shell.color.lerp(tint.set(SKINS[skin]), 0.05);
     const e = t - since, shake = Math.exp(-e * 1.6) * a, m = mood;
-    head.rotation.set(-ly * 0.24 + (m === 'lose' ? 0.12 : 0), lx * 0.42 - place.x * 0.04 + (m === 'lose' ? Math.sin(t * 26) * 0.2 * shake : 0),
-      -lx * 0.05 + (m === 'think' ? 0.1 + Math.sin(t * 1.7) * 0.03 * a : m === 'win' ? Math.sin(t * 9) * 0.11 * a : 0));
+    // Parçalar robotun ekrandaki tabanına düşer: dikeyde kâğıdın üst kenarı, yatayda podyum
+    const broken = wreck.step(t, dt, Math.max(-1.5, (tall && s * 4.3 > high ? 2.35 : 2.15) - high / Math.max(0.01, s)), Math.max(1.2, wide / Math.max(0.01, s) / 2 - 0.2));
+    if (mood === 'broken' && !broken) { const next = after || 'idle'; after = ''; BOT.mood2(next); }
+    lean = mix(lean, wreck.tilt, 0.2);
+    if (!wreck.has('head')) head.rotation.set(-ly * 0.24 + (m === 'lose' ? 0.12 : 0), lx * 0.42 - place.x * 0.04 + (m === 'lose' ? Math.sin(t * 26) * 0.2 * shake : 0),
+      -lx * 0.05 + (m === 'think' ? 0.1 + Math.sin(t * 1.7) * 0.03 * a : m === 'win' ? Math.sin(t * 9) * 0.11 * a : 0) + lean);
     bot.position.y = Math.sin(t * 1.8) * 0.045 * a + (m === 'win' ? Math.abs(Math.sin(t * 6.5)) * 0.2 * a : 0);
+    if (!broken) bot.position.x = bot.rotation.z = 0;
     bot.rotation.y = lx * 0.12 + (m === 'win' ? Math.max(0, 1 - e / 0.8) ** 2 * Math.PI * 2 * a : 0);
-    body.rotation.z = Math.sin(t * 1.8) * 0.03 * a;
-    antenna.rotation.z = Math.sin(t * 3.1) * 0.07 * a + (m === 'lose' ? Math.sin(t * 22) * 0.5 * shake : 0);
+    if (!wreck.has('body')) body.rotation.z = Math.sin(t * 1.8) * 0.03 * a;
+    if (!wreck.has('antenna')) antenna.rotation.z = Math.sin(t * 3.1) * 0.07 * a + (m === 'lose' ? Math.sin(t * 22) * 0.5 * shake : 0);
     lamp.material.emissiveIntensity = m === 'think' ? 1 + Math.sin(t * 9) * 0.9 : 1.5;
     ring.material.emissive.setRGB(...face.c.map(c => (c / 255) ** 2.2));
     hands.forEach((h, i) => {
+      if (wreck.has(i ? 'handR' : 'handL')) return;
       const side = i ? 1 : -1, p = HANDS[m][Math.min(i, HANDS[m].length - 1)], wave = (m === 'win' ? Math.sin(t * 11 + i * 2) * 0.13 : Math.sin(t * 1.8 + i) * 0.05) * a;
       hand[i].lerp(want.set(side * p[0], p[1] + wave, p[2], side * p[3]), 0.13);
       h.position.set(hand[i].x, hand[i].y, hand[i].z);

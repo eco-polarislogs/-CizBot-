@@ -8,6 +8,7 @@ import { paper, toGallery, wipe } from '../paper.js';
 import { FX } from '../effects.js';
 import { guess, inkLength, result, words } from '../brain.js';
 import { asQuestion, pick, save, shuffle, store } from '../store.js';
+import { taunt } from '../taunts.js';
 
 // shut: robotun gözünü kapattığı süre (sn)
 const ROUNDS = [
@@ -52,16 +53,17 @@ function finish(winner) {
   const name = words[g.word].ad;
   if (winner === 'human') {
     g.humans++; save.humans++; toGallery(name); FX.party(); beat(); earn(10); stamp('İNSANLIK!', 'human', 1700);
-    say('Olamaz, insanlar benden hızlı!', 'lose'); beep(...TUNE.win);
+    BOT.crash(g.i === ROUNDS.length - 1 && g.humans > g.bots);
+    say(taunt('broken'), 'lose'); beep(...TUNE.win);
   } else if (winner === 'bot') {
     g.bots++; save.bots++; stamp('ÇİZBOT!', 'bot', 1700);
-    say(`${name}! Yine ben kazandım.`, 'win'); beep(...TUNE.lose);
-  } else { say('Kimse bilemedi. Bu çizim neydi öyle?', 'idle'); beep(220); }
+    say(`${name}! ${taunt('ahead')}`, 'win'); beep(...TUNE.lose);
+  } else { say(taunt('drawer'), 'idle'); beep(220); }
   g.options.forEach((o, k) => markCard(k, o === g.word ? 'right' : 'wrong'));
   if (winner) result(winner === 'bot');
   store();
   race(g.humans, g.bots);
-  later(2200, () => {
+  later(winner === 'human' ? 3400 : 2200, () => {
     const text = `İnsanlar ${g.humans}, Çizbot ${g.bots}. Kelime: ${name}.`;
     if (++g.i < ROUNDS.length) return dialog({ human: 'İnsanlar bildi!', bot: 'Çizbot bildi!' }[winner] ?? 'Süre bitti', text, 'Sonraki tur', round, true);
     dialog(g.humans > g.bots ? 'İnsanlık kazandı!' : g.humans < g.bots ? 'Çizbot kazandı!' : 'Berabere!', text, 'Tekrar oyna', () => go(duel), true);
@@ -112,7 +114,7 @@ export const duel = {
     g.humanNo.add(w);
     g.humanLock = now + 2000;
     markCard(i, 'wrong');
-    say(pick(['Yanlış! İnsanlar işte...', 'O değil. Sıra bende.']));
+    say(taunt('wrong'));
     beep(180);
   },
   frame(now) {

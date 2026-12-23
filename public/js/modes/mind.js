@@ -9,6 +9,7 @@ import { BOT } from '../robot.js';
 import { blurt, guess, inkLength, result, words } from '../brain.js';
 import { DULL } from '../core/words.js';
 import { asQuestion, pick, save, store } from '../store.js';
+import { taunt } from '../taunts.js';
 
 const TRIES = 4;
 const CLUES = [['h', 'Bir hayvan mı?'], ['y', 'Yenir mi, içilir mi?'], ['t', 'Bir taşıt mı?']];
@@ -74,7 +75,7 @@ function over(robotWon) {
     save.bots++;
     stamp('ÇİZBOT!', 'bot', 1700);
     earn(4);
-    say(`${words[g.guess].ad}! Aklını okudum.`, 'win');
+    say(pick([`${words[g.guess].ad}! Aklını okudum.`, `${words[g.guess].ad}! Bu kadar mı zordu?`, `${words[g.guess].ad}! İnsan aklı çok basit.`]), 'win');
     beep(...TUNE.win);
   } else {
     save.humans++;
@@ -83,14 +84,15 @@ function over(robotWon) {
     badge('kapali');
     earn(15);
     toGallery(g.word === null ? 'Çizbot bilemedi' : words[g.word].ad);
-    say('Pes ediyorum! Bilemedim.', 'lose');
+    BOT.crash(true);
+    say(taunt('broken'), 'lose');
     beep(...TUNE.lose);
     FX.party();
   }
   result(robotWon);
   store();
   race(save.humans, save.bots);
-  later(2200, () => dialog(robotWon ? 'Çizbot bildi!' : 'Robotu yendin!',
+  later(robotWon ? 2200 : 3600, () => dialog(robotWon ? 'Çizbot bildi!' : 'Robotu yendin!',
     robotWon ? `${words[g.guess].ad}, ${g.tries + 1}. tahminde. Daha zor bir şey çizebilir misin?` : `${TRIES} tahminde bilemedi. Çizimin koleksiyonuna eklendi.`,
     'Bir daha çiz', () => go(mind), true));
 }

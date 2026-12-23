@@ -87,6 +87,17 @@ export const sfx = {
   stamp: () => { if (save.sound && ctx) { tone(bus, 150, ctx.currentTime, 0.25, 'sine', 0.8, 45); noise(bus, ctx.currentTime, 0.1, 0.25, 900); } },
   smoke: () => save.sound && ctx && noise(bus, ctx.currentTime, 0.5, 0.4, 500),
   hurt: () => save.sound && ctx && tone(bus, 320, ctx.currentTime, 0.4, 'sawtooth', 0.2, 70),
+  /** Parçalanma: gümbürtü, metal şangırtısı ve sönen motor */
+  crash: big => {
+    if (!save.sound || !ctx) return;
+    const t = ctx.currentTime;
+    noise(bus, t, big ? 0.6 : 0.25, big ? 0.6 : 0.35, 700);
+    tone(bus, 110, t, 0.35, 'sine', 0.9, 38);
+    for (let i = 0; i < (big ? 7 : 3); i++) tone(bus, 700 + Math.random() * 1500, t + 0.06 + i * 0.07, 0.16, 'square', 0.09);
+    if (big) tone(bus, 420, t + 0.3, 1.3, 'sawtooth', 0.14, 40);
+  },
+  clank: () => save.sound && ctx && tone(bus, 500 + Math.random() * 900, ctx.currentTime, 0.12, 'square', 0.1, 260),
+  snap: () => save.sound && ctx && tone(bus, 700, ctx.currentTime, 0.06, 'square', 0.1, 1200),
   level: () => beep(523, 659, 784, 1047, 1319),
 };
 export const TUNE = { win: [523, 659, 784], lose: [330, 262, 196], go: [440, 660], bad: [200, 140] };

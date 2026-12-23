@@ -1,5 +1,5 @@
 // Online oda. Kurallar sunucudadır (server/room.js); burada yalnızca gösterim ve girdi var.
-import { app, go } from '../app.js';
+import { app, go, later } from '../app.js';
 import { $, brain, cards, dealCards, dialog, gaze, markCard, race, rule, say, seconds, sinceSaid, stamp, timeBar, toast } from '../ui.js';
 import { addPoints, paint, paper, wipe } from '../paper.js';
 import { TUNE, beep, buzz, sfx } from '../audio.js';
@@ -8,10 +8,11 @@ import { BOT } from '../robot.js';
 import { address, link, waking } from '../link.js';
 import { badge, beat, earn } from '../progress.js';
 import { pick, save, store } from '../store.js';
+import { taunt } from '../taunts.js';
 
 const EMOTES = ['Vay!', 'Haha!', 'Bu ne ya?', 'Süper!', 'Hadi hadi!', 'Kolaydı'];
 const SEAT = 'cizbot-koltuk';
-let s = null, end = 0, batch = [], fresh = false, lastSent = 0, shownSecond = 0, muttered = -1, key = '', lost = false;
+let s = null, end = 0, batch = [], fresh = false, lastSent = 0, shownSecond = 0, muttered = -1, nagged = 0, key = '', lost = false;
 const active = () => app.mode === online;
 const drawing = () => link.up && s?.phase === 'draw' && s.me === s.drawer;
 const who = id => s.players.find(p => p.id === id)?.name ?? 'Biri';
@@ -84,6 +85,7 @@ function render(next) {
   const changed = before?.phase !== s.phase || before?.round !== s.round, me = s.me === s.drawer;
   if (s.phase === 'lobby' || s.phase === 'end') {
     for (const id of ['board', 'count', 'emotes', 'smoke', 'flag', 'clear']) $(id).hidden = true;
+    if (s.phase === 'end' && changed && before) return finale();
     return lobby(changed);
   }
   $('lobby').close();
@@ -96,6 +98,7 @@ function render(next) {
   const moved = s.phase === 'draw' && !me && before?.cards.join() !== s.cards.join();
   if (changed) {
     muttered = -1;
+    nagged = performance.now();
     brain();
     shownSecond = 0;
     $('count').hidden = s.phase !== 'ready';
@@ -118,7 +121,10 @@ function render(next) {
       s.cards.forEach((c, i) => markCard(i, c === s.word ? 'right' : 'wrong'));
       if (s.word) stamp(s.word, s.robot.done && !s.robot.late ? 'bot' : 'human', 3000);
       const human = s.players.some(p => p.done);
-      say(`${s.why} Kelime: ${s.word}.`, s.robot.done && !s.robot.late ? 'win' : 'lose');
+      // Robot hiç bilemediyse dağılır, geç kaldıysa bir parçası kopar, önce bildiyse hava atar
+      if (human && !(s.robot.done && !s.robot.late)) BOT.crash(!s.robot.done);
+      const first = s.robot.done && !s.robot.late;
+      say(`${first || !human ? taunt(human ? 'ahead' : 'nobody') : s.robot.late ? 'Geç kaldım, sayılmaz!' : taunt('broken')} Kelime: ${s.word}.`, first || !human ? 'win' : 'lose');
       beep(...(human ? TUNE.win : TUNE.lose));
       if (human && !s.robot.done) FX.party();
     }
@@ -129,15 +135,29 @@ function render(next) {
   }
 }
 
+/** Maç bitti: önce robotun hali görünür, sonra skor penceresi açılır */
+function finale() {
+  const best = Math.max(...s.players.map(p => p.score)), robotWon = s.robot.score >= best;
+  cards([]);
+  brain();
+  timeBar(0);
+  rule('');
+  $('stamp').hidden = true;
+  stamp(robotWon ? 'ÇİZBOT KAZANDI!' : 'İNSANLIK KAZANDI!', robotWon ? 'bot' : 'human', 3300);
+  if (robotWon) say(taunt('champion'), 'win');
+  else { BOT.crash(true, 2.8); say(taunt('broken'), 'lose'); FX.party(); beep(...TUNE.win); }
+  later(3600, () => { if (s?.phase === 'end') lobby(true); });
+}
+
 function news(m) {
   if (!active()) return;
   if (m.kind === 'right') {
-    say(m.first ? `Olamaz, ${m.name} beni geçti! +${m.gain}` : `${m.name} de bildi! +${m.gain}`, 'lose');
+    say(m.first ? `Ne?! ${m.name} beni geçti! +${m.gain}` : `${m.name} de bildi! +${m.gain}`, 'lose');
     beep(...TUNE.win);
     if (m.id === s?.me) { stamp(m.first ? 'ROBOTU GEÇTİN!' : 'BİLDİN!', 'human', 1500); buzz(60, 40, 60); }
   } else if (m.kind === 'last') { say('Durun, bitirmeyin! Ben de biliyorum galiba...', 'think'); brain(); beep(300, 360, 430); }
-  else if (m.kind === 'wrong') { say(`${m.name} yanlış bildi, 3 saniye bekliyor.`); beep(180); }
-  else if (m.kind === 'robotRight') { say(`Buldum! +${m.gain} bana. Ne olduğunu söylemem!`, 'win'); brain(); stamp('ÇİZBOT BİLDİ!', 'bot', 1300); buzz(120); beep(...TUNE.lose); }
+  else if (m.kind === 'wrong') { say(m.name === s?.players.find(p => p.id === s.me)?.name ? taunt('wrong') : `${m.name} yanlış bildi. ${pick(['Hah!', 'Klasik insan.', 'Beklerim.'])}`); beep(180); }
+  else if (m.kind === 'robotRight') { nagged = performance.now(); say(`Buldum! ${taunt('ahead')}`, 'win'); brain(); stamp('ÇİZBOT BİLDİ!', 'bot', 1300); buzz(120); beep(...TUNE.lose); }
   else if (m.kind === 'robotWrong') { muttered = -1; say(`${m.word} dedim, yanlışmış!`, 'lose'); beep(...TUNE.bad); }
   else if (m.kind === 'smoke') { say('Öhö öhö! Hiçbir şey göremiyorum!', 'lose'); FX.smoke(BOT.spot()); sfx.smoke(); }
   else if (m.kind === 'trick') { say('Hehe, kartlarınızı karıştırdım!', 'angry'); buzz(40, 40, 40); }
@@ -225,6 +245,8 @@ export const online = {
     const left = end - now, head = `Tur ${s.round}/${s.rounds}`;
     timeBar(left / s.span);
     rule(s.last && s.phase === 'draw' ? `Çizbot'un son şansı, ${seconds(left)}` : s.phase === 'draw' ? `${head}, ${s.me === s.drawer ? `${s.word} çiz` : `${who(s.drawer)} çiziyor`}, ${seconds(left)}` : head);
+    // Uzayan turda robot laf atar
+    if (s.phase === 'draw' && !s.last && now - nagged > 8500 && sinceSaid() > 2500) { nagged = now; say(taunt(s.robot.done ? 'waiting' : 'drawer'), s.robot.done ? 'win' : 'think'); }
     if (s.phase === 'ready') {
       const n = Math.max(1, Math.ceil(left / 1000));
       if (n !== shownSecond) { shownSecond = n; $('count').lastElementChild.textContent = n; beep(380); }

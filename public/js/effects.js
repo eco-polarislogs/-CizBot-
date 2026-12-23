@@ -57,6 +57,14 @@ export const FX = {
     for (const s of [0, 1]) for (let i = 0; i < 100; i++) parts.push({ kind: 'paper', x: s * innerWidth, y: innerHeight * 0.75, vx: (s ? -1 : 1) * rnd(3, 19), vy: rnd(-21, -7), g: 0.36, life: 2.4, fade: 0.013, s: rnd(5, 10), color: any(COLORS), r: rnd(0, 6), w: rnd(-0.2, 0.2) });
     run();
   },
+  /** Enkazdan tüten ince duman */
+  fume([X, Y, size]) {
+    if (calm) return;
+    for (let i = 0; i < 12; i++) setTimeout(() => {
+      parts.push({ kind: 'smoke', x: X + rnd(-0.22, 0.22) * size, y: Y + size * 0.25, vx: rnd(-0.35, 0.35), vy: rnd(-2.2, -1.2), g: 0, life: 0.8, fade: 0.017, s: size * rnd(0.03, 0.06), color: any(['#e8ebf5', '#c9cfe0', '#8d97b5']), r: 0, w: 0 });
+      run();
+    }, i * 130);
+  },
   smoke([X, Y, size]) {
     for (let i = 0; i < (calm ? 14 : 60); i++) parts.push({ kind: 'smoke', x: X + rnd(-0.3, 0.3) * size, y: Y + rnd(-0.2, 0.2) * size, vx: rnd(-0.6, 0.6), vy: rnd(-0.6, 0.1), g: 0, life: rnd(1, 1.9), fade: 0.0045, s: size * rnd(0.07, 0.16), color: any(['#e8ebf5', '#c9cfe0', '#aab2c9']), r: 0, w: 0 });
     run();

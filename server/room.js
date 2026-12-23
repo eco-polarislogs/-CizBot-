@@ -6,13 +6,14 @@ export const RULES = {
   maxPlayers: 8, cards: 6, chooseMs: 12_000, readyMs: 5_000, drawMs: 50_000, revealMs: 6_000,
   awayMs: 25_000,               // bağlantısı kopan oyuncu bu süre içinde yerine dönebilir
   noInkMs: 15_000,              // çizen kişi bu kadar süre hiç çizmezse tur geçilir
-  // Robotun hızı: [kolay, orta, zor]. Süreler ilk çizgiyle başlar
-  robotShutMs: [5_000, 3_000, 1_500],    // gözünü kapalı tuttuğu süre
-  robotFocusMs: [15_000, 9_000, 5_000],  // görüşünün tamamen netleştiği süre
-  robotStep: 1.6, robotForm: [-2, 4], robotStart: 1,   // üst üste kazandıkça yavaşlar, kaybettikçe hızlanır
+  // Robotun hızı: karşısındakinin kaç saniyede bildiğini ölçer, turu ona göre oynar. [kolay, orta, zor]
+  robotTempo: [10_000, 7_000, 4_500],    // ilk turdaki tahmini insan süresi (ilk çizgiden sonra)
+  robotAim: [1.25, 1, 0.75],              // insan süresinin kaç katında bilmeyi hedefler
+  robotEase: 1.4,                        // robot önce bildiyse sonraki turda ne kadar gevşer
+  robotLuck: 0.3,                        // hedefin turdan tura oynama payı
   robotSure: [0.72, 0.62, 0.55],         // bu kadar emin olunca söyler
   robotSlip: [0.35, 0.18, 0.06],         // bildiği halde ağzından yanlış kelime kaçırma olasılığı
-  lastMs: 5_000, lastThinkMs: 2_600, lateGain: 20, // herkes bilince robotun son şansı
+  lastMs: 5_000, lastThinkMs: 2_600, lateGain: 40, // herkes bilince robotun son şansı
   firstGain: 20,                         // robottan önce bilene ek puan
   robotTrick: [0, 0.5, 1],      // kartları karıştırma olasılığı
   robotHoldMs: 700, robotLookMs: 300, robotStunMs: 2_500, wrongLockMs: 3_000, smokeMs: 7_000, emoteMs: 1_200, maxPoints: 6_000,
@@ -32,7 +33,7 @@ export class Room {
   constructor(code, net, send, now = Date.now(), { onRound = () => {}, random = Math.random } = {}) {
     Object.assign(this, { code, net, send, now, onRound, random });
     this.players = new Map();
-    this.robot = { score: 0, form: RULES.robotStart };
+    this.robot = { score: 0, tempo: 0 };
     this.phase = 'lobby';
     this.level = 1;
     this.strokes = [];
@@ -107,9 +108,13 @@ export class Room {
     this.drawer = ids.map((_, k) => ids[(at + 1 + k) % ids.length]).find(id => !this.players.get(id).away);
     const free = shuffle(this.net.words.map((_, i) => i).filter(i => !this.used.has(i)));
     const choices = free.filter(i => !DULL.has(this.net.words[i].ad)).slice(0, 3);
-    Object.assign(this, { choices, pool: free.filter(i => !choices.includes(i)), word: null, cards: [], strokes: [], points: 0, rev: 0, flags: new Set(), smoked: false, why: '', last: false, inkAt: 0, lead: null });
+    Object.assign(this, { choices, pool: free.filter(i => !choices.includes(i)), word: null, cards: [], strokes: [], points: 0, rev: 0, flags: new Set(), smoked: false, why: '', last: false, inkAt: 0 });
     this.trickAt = this.random() < RULES.robotTrick[this.level] ? 8_000 + this.random() * 9_000 : Infinity;
     Object.assign(this.robot, { done: false, late: false, tried: [], stun: 0, lead: -1, since: 0, last: 0, seen: null, gain: 0, slip: this.random() < RULES.robotSlip[this.level] });
+    this.robot.tempo ||= RULES.robotTempo[this.level];
+    // Skor farkı açılırsa geride kalan toparlanır: robot gerideyse hırslanır, öndeyse gevşer
+    const gap = this.robot.score - Math.max(...[...this.players.values()].map(p => p.score)), mood = gap > 0 ? Math.min(2.4, 1 + gap / 90) : Math.max(0.6, 1 + gap / 250);
+    this.robot.goal = Math.max(1_600, this.robot.tempo * mood * RULES.robotAim[this.level] * (1 + (this.random() * 2 - 1) * RULES.robotLuck));
     for (const p of this.players.values()) Object.assign(p, { done: false, tried: [], lock: 0, gain: 0 });
     this.go('choose', RULES.chooseMs);
   }
@@ -155,7 +160,7 @@ export class Room {
     if (this.cards[i] === this.word) {
       p.done = true;
       const first = !this.robot.done;
-      if (first) this.lead ??= 'human';
+      if (first) this.pace('human');
       p.gain = this.worth() + (first ? RULES.firstGain : 0);
       p.score += p.gain;
       const d = this.players.get(this.drawer);
@@ -200,6 +205,14 @@ export class Room {
     this.all('emote', { name: p.name, n });
   }
 
+  /** Turu önce bilenin süresinden robotun temposunu günceller: yarış her oyuncuyla başa baş kalır */
+  pace(winner) {
+    const r = this.robot, took = Math.max(1_500, this.now - this.inkAt);
+    if (winner === 'human') r.tempo += (took - r.tempo) * 0.7;
+    else if (this.guessers.every(p => !p.done)) r.tempo = Math.max(r.tempo, took) * RULES.robotEase;
+    r.tempo = Math.min(20_000, r.tempo);
+  }
+
   worth() { return 40 + Math.round(60 * Math.max(0, this.until - this.now) / RULES.drawMs); }
 
   finishIfAllDone() {
@@ -217,9 +230,6 @@ export class Room {
   reveal(why) {
     this.why = why;
     if (!this.voided) this.onRound({ humans: [...this.players.values()].filter(p => p.done).length, bots: this.robot.done && !this.robot.late ? 1 : 0 });
-    else this.lead = null;
-    // Yarış dengeli kalsın: robotun hızı karşısındakilere göre ayarlanır
-    if (this.lead) this.robot.form = Math.max(RULES.robotForm[0], Math.min(RULES.robotForm[1], this.robot.form + (this.lead === 'robot' ? 1 : -1)));
     this.voided = false;
     this.go('reveal', RULES.revealMs);
   }
@@ -271,19 +281,18 @@ export class Room {
 
   // Robot da bir oyuncudur: aynı kartları görür, sunucuda düşünür
   think() {
-    const r = this.robot, { now, level } = this, pace = RULES.robotStep ** r.form;
-    const looked = now - this.inkAt - RULES.robotShutMs[level] * pace;
+    const r = this.robot, { now, level } = this, looked = now - this.inkAt - r.goal * 0.3;
     if (r.done || !this.inkAt || looked < 0 || now < r.stun || now - r.last < RULES.robotLookMs || inkLength(this.strokes) < 250) return;
     r.last = now;
-    const list = this.look(Math.min(1, looked / (RULES.robotFocusMs[level] * pace))), [top, p] = list[0];
+    const list = this.look(Math.min(1, looked / (r.goal * 0.65))), [top, p] = list[0];
     if (top !== r.lead) { r.lead = top; r.since = now; }
     this.all('robot', { sure: Math.round(p * 100) });
-    if (p < RULES.robotSure[level] || now - r.since < RULES.robotHoldMs) return;
+    if (p < RULES.robotSure[level] || now - r.since < Math.min(RULES.robotHoldMs, r.goal * 0.12)) return;
     let said = top;
     if (r.slip && list.length > 1) { r.slip = false; said = list[1][0]; }
     if (said === this.word) {
       r.done = true;
-      this.lead ??= 'robot';
+      this.pace('robot');
       r.gain = this.worth();
       r.score += r.gain;
       this.all('news', { kind: 'robotRight', gain: r.gain });

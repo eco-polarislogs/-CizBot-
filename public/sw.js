@@ -1,6 +1,6 @@
 // Oyunu bir kez açan, internet gitse de tek kişilik modları oynayabilir.
 // Yeni sürümde VERSION artırılır; eski dosyalar silinir.
-const VERSION = 'cizbot-2.3.0';
+const VERSION = 'cizbot-2.4.0';
 const FILES = ['./', 'css/style.css', 'js/main.js', 'model/model.json', 'model/doodles.json', 'vendor/three.min.js', 'vendor/socket.io.min.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
