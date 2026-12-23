@@ -14,20 +14,30 @@
 
 | | A: İnternetteki adres | B: Aynı Wi-Fi |
 | --- | --- | --- |
-| Nasıl? | Oyun canlıya alınır ([YAYIN.md](YAYIN.md)), bilgisayarda o adres açılır | Oyun okul bilgisayarında çalışır |
-| Telefon ne ister? | Mobil veri ya da herhangi bir Wi-Fi | Bilgisayarla aynı ağ |
+| Nasıl? | Bilgisayarda `https://cizbot.onrender.com` açılır | Oyun okul bilgisayarında, `BASLAT.bat` ile çalışır |
+| Telefon ne ister? | İnternet: mobil veri ya da herhangi bir Wi-Fi | Bilgisayarla aynı Wi-Fi. O Wi-Fi'nin interneti olması gerekmez |
 | Risk | İnternet giderse durur | Okul ağı cihazları birbirinden ayırıyor olabilir |
+
+**Wi-Fi ile internet aynı şey değil.** Wi-Fi telefonu bilgisayara bağlar, internet ikisini dış dünyaya bağlar. Plan B'de oyun bilgisayarın içinde olduğu için yalnızca Wi-Fi yeter. Telefon kullanılmayacaksa Wi-Fi da gerekmez.
 
 **Öneri:** Asıl plan A, yedek plan B olsun. İkisini de önceden dene.
 
 Plan B'yi kolaylaştırmak için proje klasörüne `wifi.txt` adında bir dosya koy. İlk satıra ağın adını, ikinci satıra şifresini yaz. Sergi ekranında ve "Telefonunla oyna" penceresinde Wi-Fi'ya bağlayan bir QR daha çıkar. Şifre herkese görünür: okulun ağını değil, sergi için açtığın hotspot'u kullan. Bu dosya GitHub'a gitmez.
 
+## Flash belleğe alma
+
+1. Flash belleği evdeki bilgisayara tak, `FLASHA-KOPYALA.bat` dosyasını aç ve sürücü harfini yaz. Oyunla birlikte Node.js de kopyalanır, okulda kurulum ve internet gerekmez.
+2. Okulda flash bellekteki `cizbot` klasörünü masaüstüne kopyala.
+3. İçindeki `BASLAT.bat` dosyasını aç.
+
+Windows, Node.js için ağ izni sorarsa ve izin veremezsen oyun o bilgisayarda yine çalışır, yalnızca telefonlar bu bilgisayara bağlanamaz. O durumda plan A'yı kullan.
+
 ## Yanında götür
 
-- Projenin `node_modules` dahil kopyası, USB bellekte
-- Node.js kurulum dosyası (okul bilgisayarında kurulu olmayabilir, kurmak için yönetici izni gerekebilir)
+- `FLASHA-KOPYALA.bat` ile hazırlanmış flash bellek
 - Fare, uzatma kablosu, hoparlör
-- Büyük basılmış QR (yalnızca plan A'da: adres değişmez)
+- Büyük basılmış QR: `magaza/qr-cizbot.png` (yalnızca plan A'da çalışır)
+- Plan A'da açılıştan 5 dakika önce adresi bir kez aç, uyuyan sunucu uyansın
 
 ## Bir gün önce
 

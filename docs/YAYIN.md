@@ -19,7 +19,7 @@ PowerShell'de:
 ```
 cd mobil
 npm install
-$env:SUNUCU="https://SENIN-ADRESIN.onrender.com"
+$env:SUNUCU="https://cizbot.onrender.com"
 npm run ekle
 npm run ac
 ```
@@ -34,7 +34,7 @@ Oyunu sonra değiştirirsen `npm run guncelle` yeterli.
 ## 3. Play Console
 
 - Hesabın kişisel ve 13 Kasım 2023'ten sonra açıldıysa: önce en az 12 kişilik kapalı test, 14 gün kesintisiz.
-- **Gizlilik politikası:** `https://SENIN-ADRESIN/gizlilik.html`. Önce dosyadaki iletişim adresini doldur.
+- **Gizlilik politikası:** `https://cizbot.onrender.com/gizlilik.html`.
 - **Hedef kitle:** 13 yaş ve üstü. Daha küçükler seçilirse Aile politikası kuralları da uygulanır.
 - **Veri güvenliği formu:** takma ad ve çizimler online odada oyun işlevi için iletilir, saklanmaz. Günün skor listesinde takma ad görünür. Reklam ve takip yok.
 - **Görseller:** `magaza/` klasöründe simge ve öne çıkan görsel var. Ekran görüntülerini telefondan al.

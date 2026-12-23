@@ -137,6 +137,19 @@ label{display:block;text-align:left;font-weight:700;margin-bottom:12px}input{dis
   #board{grid-template-columns:repeat(2,minmax(0,1fr))}#board li{padding:1px 10px;font-size:15px}
   #emotes{gap:6px;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;padding-bottom:5px;touch-action:pan-x}#emotes button{flex:none;min-height:40px;padding:2px 11px;font-size:14px}
   .booth #right{order:0}.booth #feed{display:none}
+  /* Menüde kâğıt, robota her telefonda yer bırakır */
+  body:not(.busy,.booth) .paper{width:clamp(190px,(100dvh - 330px)*.8,100cqw - 14px)}
+}
+@media(max-aspect-ratio:1/1) and (max-width:700px){
+  #invite{display:none}
+  #modes{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}#modes button:not(#clash){flex-direction:column;justify-content:flex-start;gap:4px;min-height:80px;padding:8px 3px 6px;font-size:13.5px}
+}
+@media(max-aspect-ratio:1/1) and (max-height:720px){
+  .busy .paper{width:min(100cqw - 14px,48dvh)}#hint{font-size:15px;bottom:5%}#hint span{padding:5px 16px}
+}
+@media(max-aspect-ratio:1/1) and (max-height:600px){
+  #clash small{display:none}#modes #clash{min-height:48px}#hint{font-size:13px}#hint span{padding:3px 10px;white-space:nowrap}
+  body:not(.busy,.booth) .paper{width:200px}
 }
 /* ---- Telefon: yatay. Kartlar kâğıdın yanına geçer ---- */
 @media(min-aspect-ratio:1/1) and (max-height:520px){

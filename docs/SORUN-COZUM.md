@@ -43,6 +43,7 @@ Kalan risk: Kapışma tek kişilikte cihazda çalışır. Kod bilen biri, insan�
 | S5 | 3B desteklenmiyor | Robotun yüzü düz olarak gösterilir, oyun çalışır | `robot.js` | Çözüldü |
 | S6 | Oyuncu standı bırakıp gider | 2 dakika dokunulmazsa menüye döner | `main.js` | Çözüldü |
 | S7 | Elektrik gider, skor silinir | Skor önce geçici dosyaya yazılır, sonra yerine konur | `world.js` | Çözüldü |
+| S11 | Telefonda tarayıcı çubukları yer kaplayınca robot kâğıdın arkasında kalır | Menüdeki kâğıt ve düğmeler ekran boyuna göre küçülür. 375x553'ten büyük ekrana kadar denendi | `style.css` | Çözüldü |
 | S9 | Ziyaretçi QR'ı göremez ya da Wi-Fi'ya bağlanamaz | QR açılış ekranında durur. `wifi.txt` dosyası varsa Wi-Fi'ya bağlayan ikinci bir QR da çıkar | `main.js`, `readWifi()` | Çözüldü |
 | S10 | Kalabalıkta takılma | Robotun düşünmesi odalara paylaştırıldı. 80 sanal cihaz ve 19 odada en kötü gecikme 649 ms'den 13 ms'ye indi | `server/index.js` | Çözüldü |
 | S8 | Güvenlik duvarı telefonları engeller | İlk açılışta "özel ağlar" için izin ver | | Sende |
@@ -76,7 +77,7 @@ Kalan risk: Kapışma tek kişilikte cihazda çalışır. Kod bilen biri, insan�
 | P1 | "Web sitesi" gibi görünür, mağaza reddeder | Oyun uygulamanın içinde, çevrimdışı çalışır. Tam ekran, titreşim, ses, ilerleme var | `mobil/` | Hazır |
 | P2 | Eski Android sürümü hedeflemek | Google en az Android 16 (API 36) istiyor, kurulan Capacitor 9 paketi API 37 hedefliyor | `mobil/package.json` | Hazır |
 | P3 | Yeni kişisel hesapta 12 kişiyle 14 günlük kapalı test | Hesabın 13 Kasım 2023'ten sonra açıldıysa geçerli. 15-20 kişi topla, bırakan olur | `docs/YAYIN.md` | Sende |
-| P4 | Gizlilik politikası zorunlu | Sayfa hazır, iletişim adresini ekle | `gizlilik.html` | Sende |
+| P4 | Gizlilik politikası zorunlu | Sayfa ve iletişim adresleri hazır | `gizlilik.html` | Çözüldü |
 | P5 | 13 yaş altı seçilirse Aile politikası kuralları | Hedef kitleyi 13+ seçmek en kolayı. Reklam ve sohbet olmaması işini kolaylaştırır | Play Console | Sende |
 | P6 | Ücretsiz sunucu uyur, skor sıfırlanır | Render'ın ücretsiz planı 15 dakika hareketsizlikte uyur ve dosyaları siler. Sergi günü sergi ekranını açık tut ya da ücretli plana geç | `docs/YAYIN.md` | Sende |
 | P7 | İmza anahtarı GitHub'a gider | `.gitignore` anahtar dosyalarını dışarıda tutar | `.gitignore` | Çözüldü |

@@ -3,7 +3,11 @@ title Cizbot
 cd /d "%~dp0"
 set ADRES=http://localhost:3000/%1
 
-where node >nul 2>nul
+rem Flash bellekteki kopya kendi Node.js dosyasini yaninda tasir
+set "NODE=node"
+if exist "%~dp0tasinabilir\node.exe" set "NODE=%~dp0tasinabilir\node.exe"
+
+"%NODE%" -v >nul 2>nul
 if errorlevel 1 (
   echo Node.js bulunamadi. https://nodejs.org adresinden kur, sonra tekrar dene.
   pause
@@ -20,7 +24,7 @@ if not exist node_modules\compression (
 )
 
 curl -s -o nul http://localhost:3000/saglik
-if errorlevel 1 start "Cizbot Sunucu - kapatirsan oyun durur" /min node server/index.js
+if errorlevel 1 start "Cizbot Sunucu - kapatirsan oyun durur" /min "%NODE%" server/index.js
 
 set SAYAC=0
 :bekle
