@@ -54,8 +54,9 @@ function round() {
   rule(`${g.i + 1}. çizim, ${dots ? 'nokta nokta' : 'çizgi çizgi'}`);
   cards(options.map(i => words[i].ad));
   BOT.mood('idle');
+  if (g.i === 0) { g.time = 14000; g.earliest = 0.62; g.slip = false; } // ilk çizim ısınma: robot bekler
   const start = () => { g.t0 = performance.now(); beep(...TUNE.go); };
-  if (g.i === 0) { say('Aynı çizime bakacağız. Önce bilen kazanır!', 'angry'); countdown(3, start, 'Kartları oku!'); }
+  if (g.i === 0) { say('Bu ilk çizim ısınma. Sonra acımam!', 'angry'); countdown(3, start, 'Kartları oku!'); }
   else {
     $('count').hidden = false;
     $('count').firstElementChild.textContent = dots ? 'Nokta nokta!' : 'Çizgi çizgi!';
@@ -143,7 +144,7 @@ function robot(now, part) {
   else { const so = artSoFar(g.art, part); if (so.length) g.logits = seeStrokes(so); }
   if (!g.logits) return;
   const list = focusRead(g.logits, g.options.filter(i => !g.no.has(i)), Math.min(1, 0.35 + part), now), [top, p] = list[0];
-  brain(list.slice(0, 4).map(([i, q]) => [words[i].ad, q]));
+  brain([['Çizbot\'un eminliği', p]]); // kelimeyi göstermek kopya olurdu
   if (top !== g.lead) { g.lead = top; g.since = now; }
   const forced = part >= 1 && now - g.t0 > g.time * 0.93;
   if (!forced && (now - g.t0 < g.time * g.earliest || p < g.sure || now - g.since < g.hold)) {

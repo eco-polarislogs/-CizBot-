@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Çizbot</title>
 <meta name="description" content="İnsanlık mı, yapay zekâ mı? Çiz, bil ve Çizbot'u yen.">
-<meta name="theme-color" content="#17103a">
+<meta name="theme-color" content="#0a1638">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -36,6 +36,7 @@
     <div id="race" role="img"><b id="humans">0</b><span>İnsanlık</span><i></i><span>Çizbot</span><b id="bots">0</b></div>
     <div id="hearts" hidden></div>
     <div id="points" hidden></div>
+    <button id="collection" aria-label="Koleksiyon"><svg><use href="#i-cup"/></svg><span id="rank">Seviye 1</span></button>
     <button id="settings" class="round" aria-label="Ayarlar"><svg><use href="#i-gear"/></svg></button>
   </header>
   <section id="left">
@@ -67,8 +68,8 @@
     <div id="brain"></div>
     <ol id="board" hidden></ol>
     <div id="emotes" hidden></div>
-    <div id="booth" hidden><div class="ticket"><img id="boothQr" alt="Oyuna katılma QR kodu"><p><strong>Telefonunla katıl</strong><span id="boothUrl"></span></p></div><ol id="top"></ol><ul id="feed"></ul></div>
-    <div id="dock"><button id="collection"><svg><use href="#i-cup"/></svg><span id="rank">Seviye 1</span></button><button id="invite" hidden><svg><use href="#i-qr"/></svg><span>Telefonla oyna</span></button></div>
+    <div id="booth" hidden><div class="ticket wifi" hidden><img class="wifiQr" alt="Wi-Fi ağına bağlanma QR kodu"><p><strong>1. Wi-Fi'ye bağlan</strong><span class="wifiName"></span></p></div><div class="ticket"><img id="boothQr" alt="Oyuna katılma QR kodu"><p><strong id="boothTitle">Telefonunla katıl</strong><span class="how"></span><span id="boothUrl"></span></p></div><ol id="top"></ol><ul id="feed"></ul></div>
+    <button id="invite" class="ticket" hidden><img id="inviteQr" alt="Oyunu telefonda açan QR kod"><span><strong>Telefonunla oyna</strong><span class="how"></span></span></button>
   </aside>
 </main>
 
@@ -97,7 +98,9 @@
   <button class="go" data-close>Tamam</button>
 </dialog>
 
-<dialog id="phone"><h2>Telefonunla oyna</h2><img id="phoneQr" alt="Oyunu açan QR kod" width="260" height="260"><p>Kamerayla okut<strong id="phoneUrl"></strong></p><button class="go" data-close>Tamam</button></dialog>
+<dialog id="guide"><h2 id="gTitle"></h2><ol id="gSteps"></ol><p id="gFoot"></p><button class="go" id="gOk"></button></dialog>
+
+<dialog id="phone"><h2>Telefonunla oyna</h2><div class="codes"><figure class="wifi" hidden><img class="wifiQr" alt="Wi-Fi ağına bağlanma QR kodu"><figcaption><b>1. Wi-Fi'ye bağlan</b><span class="wifiName"></span></figcaption></figure><figure><img id="phoneQr" alt="Oyunu açan QR kod"><figcaption><b id="phoneTitle">Oyunu aç</b><span id="phoneUrl"></span></figcaption></figure></div><p class="how"></p><button class="go" data-close>Tamam</button></dialog>
 
 <dialog id="lobby">
   <form id="enter">

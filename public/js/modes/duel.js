@@ -72,7 +72,7 @@ function look(now) {
   if (inkLength(paper.strokes) < 350) return;
   const focus = Math.min(1, (now - g.open) / ((LEVELS[save.level].duel * g.r.t) / 35));
   const list = guess(g.options.filter(i => !g.botNo.has(i)), focus, now), [top, p] = list[0];
-  brain(list.slice(0, 4).map(([i, q]) => [words[i].ad, q]));
+  brain([['Çizbot\'un eminliği', p]]); // kelimeyi göstermek kopya olurdu
   if (top !== g.lead) { g.lead = top; g.since = now; }
   if (now < g.botLock) return;
   // Çizen durduysa ve robot yeterince eminse söyler; hiç durmazsa daha uzun bekler

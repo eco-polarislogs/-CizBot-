@@ -205,7 +205,7 @@ export class Room {
     this.go('reveal', RULES.revealMs);
   }
 
-  tick(now) {
+  tick(now, mayThink = true) {
     this.now = now;
     for (const p of [...this.players.values()]) if (p.away && now > p.away) this.leave(p.id);
     if (!this.playing || !this.players.size) return;
@@ -225,7 +225,7 @@ export class Room {
       this.all('news', { kind: 'trick' });
       this.sync();
     }
-    this.think();
+    if (mayThink) this.think();
   }
 
   // Robot da bir oyuncudur: aynı kartları görür, sunucuda düşünür

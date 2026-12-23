@@ -4,6 +4,8 @@
 
 İnsanlıkla yapay zekânın çizim kapışması. Çizbot'un beyni bu proje için sıfırdan eğitildi ve oyunun içinde, telefonda bile internetsiz çalışır. Ekranı bölen çizgi, hangi taraf öndeyse karşıya doğru kayar.
 
+![Açılış ekranı](magaza/ekran-bilgisayar.png)
+
 ## Oyun modları
 
 | Mod | Nasıl oynanır? |
@@ -36,6 +38,7 @@ Windows'ta `BASLAT.bat` oyunu kendi penceresinde, tam ekran açar. `SERGI-EKRANI
 ## Belgeler
 
 - [Sorun ve çözüm dosyası](docs/SORUN-COZUM.md): hileler, riskler, alınan önlemler, sergi kontrol listesi
+- [Sergi günü planı](docs/SERGI.md)
 - [Canlıya alma ve Google Play](docs/YAYIN.md)
 
 ## Proje yapısı

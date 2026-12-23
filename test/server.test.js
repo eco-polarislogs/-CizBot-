@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { after, before, test } from 'node:test';
 import { io } from 'socket.io-client';
-import { startServer } from '../server/index.js';
+import { writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { readWifi, startServer } from '../server/index.js';
 
 let server, url;
 before(async () => { server = await startServer(0, '127.0.0.1'); url = `http://127.0.0.1:${server.port}`; });
@@ -62,4 +65,11 @@ test('kod denemesi yavaşlatılır, yabancı site bağlanamaz', async () => {
   const evil = io(url, { forceNew: true, reconnection: false, extraHeaders: { origin: 'https://kotu.example' } });
   await once(evil, 'connect_error');
   evil.close();
+});
+
+test('wifi.txt telefonların anladığı QR metnine çevrilir', async () => {
+  const file = join(tmpdir(), `wifi-${process.pid}.txt`);
+  await writeFile(file, '\uFEFFSergi;Ağı\r\npar:ola\r\n');
+  assert.deepEqual(await readWifi(file), { ad: 'Sergi;Ağı', code: 'WIFI:T:WPA;S:Sergi\\;Ağı;P:par\\:ola;;' });
+  assert.equal(await readWifi(`${file}.yok`), null);
 });

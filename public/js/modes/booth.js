@@ -1,7 +1,7 @@
 // Sergi ekranı: büyük ekranda QR, canlı skor, günün en iyileri. Telefonlar buraya bağlanır.
 import { $, tally, toast } from '../ui.js';
 import { wipe } from '../paper.js';
-import { address, link } from '../link.js';
+import { link } from '../link.js';
 import { attract, restart } from './home.js';
 
 let lock = null;
@@ -24,17 +24,14 @@ export function render() {
 
 export const booth = {
   name: 'booth',
-  async enter() {
+  enter() {
     restart();
     wipe();
     document.body.className = 'booth';
     $('booth').hidden = false;
     render();
     awake();
-    const a = await address();
-    if (!a) return toast('Sergi ekranı için sunucu gerekli');
-    $('boothQr').src = a.qr;
-    $('boothUrl').textContent = a.base.replace(/^https?:\/\//, '');
+    if (!link.up) toast('Sergi ekranı için sunucu gerekli');
   },
   leave() { lock?.release?.(); lock = null; },
   onWorld: render,

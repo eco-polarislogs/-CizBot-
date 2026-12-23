@@ -5,14 +5,16 @@ import { DRAWINGS, trace } from '../drawings.js';
 import { tension } from '../audio.js';
 import { pick } from '../store.js';
 
-const CALLS = ['Ben de çizerim! Bu ne sence?', 'Bil bakalım ne çiziyorum?', 'Benimle yarışır mısın?', 'Aklını okuyabilirim. İnanmıyor musun?', 'İnsanlar mı daha zeki, ben mi?', 'Bir insan daha! Kolay lokma.'];
-let show = null;
+const CALLS = ['Ben de çizerim! Bu ne sence?', 'Bil bakalım ne çiziyorum?', 'Benimle yarışır mısın?', 'Aklını okuyabilirim. İnanmıyor musun?', 'İnsanlar mı daha zeki, ben mi?', 'Bir insan daha! Kolay lokma.', 'KAPIŞMA düğmesine basmaya cesaretin var mı?'];
+const BOOTH = ['Telefonunu çıkar, kodu okut, kapışalım!', 'İnsanlığın sana ihtiyacı var!', 'Hepiniz birden gelin, korkmuyorum!', 'Bil bakalım ne çiziyorum?'];
+let show = null, shown = 0;
 
 export function attract(now) {
   if (!show || now > show.t0 + show.ms + 3200) {
     const [name, level, , parts] = pick(DRAWINGS.filter(d => d[0] !== show?.name && (d[1] > 1 || Math.random() < 0.25)));
     show = { name, art: trace(parts), t0: now, ms: 2600 + level * 1300, color: artColor() };
-    say(pick(CALLS), 'idle');
+    if (!shown++) show.t0 -= show.ms * 0.55; // açılışta kâğıt boş görünmesin
+    say(pick(document.body.classList.contains('booth') ? BOOTH : CALLS), 'idle');
   }
   const part = Math.min(1, (now - show.t0) / show.ms);
   if (part === 1 && show.done) return;

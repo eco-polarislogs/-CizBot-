@@ -27,6 +27,16 @@ function lanAddresses() {
     .map(n => n.address);
 }
 
+/** wifi.txt varsa (1. satır ağ adı, 2. satır şifre) sergi ekranında Wi-Fi QR'ı da gösterilir */
+export async function readWifi(file = join(ROOT, 'wifi.txt')) {
+  try {
+    const [ad, sifre = ''] = (await readFile(file, 'utf8')).replace(/^\uFEFF/, '').split(/\r?\n/).map(s => s.trim());
+    if (!ad) return null;
+    const safe = s => s.replace(/([\\;,:"])/g, '\\$1');
+    return { ad, code: `WIFI:T:${sifre ? 'WPA' : 'nopass'};S:${safe(ad)};${sifre ? `P:${safe(sifre)};` : ''};` };
+  } catch { return null; }
+}
+
 export async function startServer(port = 3000, host = '0.0.0.0', { dataFile = null, publicUrl = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '', maxPerIp = Number(process.env.MAX_PER_IP) || 300 } = {}) {
   const net = createNet(JSON.parse(await readFile(join(PUBLIC, 'model/model.json'), 'utf8')));
   const world = await new World(dataFile).load();
@@ -62,7 +72,9 @@ export async function startServer(port = 3000, host = '0.0.0.0', { dataFile = nu
     const base = publicUrl.replace(/\/$/, '') || `http://${lanAddresses()[0] ?? 'localhost'}:${http.address().port}`;
     const code = /^\d{4}$/.test(req.query.oda) ? req.query.oda : '';
     const url = code ? `${base}/?oda=${code}` : `${base}/`;
-    res.json({ base, url, qr: await QRCode.toDataURL(url, { margin: 1, width: 420, color: { dark: '#0b1030' } }) });
+    const draw = text => QRCode.toDataURL(text, { margin: 1, width: 420, color: { dark: '#0b1030' } });
+    const wifi = publicUrl ? null : await readWifi();
+    res.json({ base, url, yerel: !publicUrl, qr: await draw(url), wifi: wifi && { ad: wifi.ad, qr: await draw(wifi.code) } });
   });
   app.use(express.static(PUBLIC, { setHeaders: (res, path) => { if (/sw\.js$|index\.html$/.test(path)) res.set('Cache-Control', 'no-cache'); } }));
 
@@ -166,10 +178,14 @@ export async function startServer(port = 3000, host = '0.0.0.0', { dataFile = nu
     });
   });
 
+  let turn = 0;
   const clock = setInterval(() => {
     const now = Date.now();
-    for (const [code, r] of rooms) {
-      r.tick(now);
+    // Robotun düşünmesi işlemciyi yorar: bir turda en fazla 25 ms düşünülür, kalan odalar sonraki tura kalır
+    const list = [...rooms], first = list.length ? turn++ % list.length : 0, t0 = performance.now();
+    for (let i = 0; i < list.length; i++) {
+      const [code, r] = list[(first + i) % list.length];
+      r.tick(now, performance.now() - t0 < 25);
       if (!r.players.size) rooms.delete(code);
     }
   }, 100);

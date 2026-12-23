@@ -64,7 +64,7 @@ export class World {
     ticket.used = true;
     const name = cleanName(msg.name), day = today(now);
     if (this.data.day !== day) { this.data.day = day; this.data.top = []; }
-    this.data.top = [...this.data.top, { name, score }].sort((a, b) => b.score - a.score).slice(0, TOP);
+    if (score) this.data.top = [...this.data.top, { name, score }].sort((a, b) => b.score - a.score).slice(0, TOP);
     this.add(humans, bots, `${name} Kapışma'da ${score} puan yaptı`);
     return { rank: this.data.top.findIndex(t => t.name === name && t.score === score) + 1, name };
   }

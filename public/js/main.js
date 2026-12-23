@@ -7,6 +7,8 @@ import { buzz, musicSwitch, sfx, unlock } from './audio.js';
 import { levelOf, showCollection } from './progress.js';
 import { address, connect, link } from './link.js';
 import { save, store } from './store.js';
+import { buildArena } from './arena.js';
+import { explain, newVisitor } from './guide.js';
 import { home } from './modes/home.js';
 import { clash } from './modes/clash.js';
 import { mind } from './modes/mind.js';
@@ -18,13 +20,14 @@ import { online, pending } from './modes/online.js';
 const IDLE_MS = 120_000; // bu kadar süre dokunan olmazsa menüye dön (sergi için)
 const query = new URLSearchParams(location.search);
 app.home = home;
+buildArena($('arena'));
 
 listen({
   canDraw: () => app.mode?.canDraw?.() ?? false,
   onStart: () => { if (app.mode === home && ready()) go(mind, true); },
   onInk: (p, fresh) => app.mode.onInk?.(p, fresh),
 });
-for (const [id, mode] of Object.entries({ clash, mind, quiz, duel, online })) $(id).onclick = () => { if (ready()) { enterFull(); go(mode); } };
+for (const [id, mode] of Object.entries({ clash, mind, quiz, duel, online })) $(id).onclick = () => { if (ready()) { enterFull(); explain(id, () => go(mode)); } };
 $('quit').onclick = $('dHome').onclick = () => go(home);
 $('dialog').oncancel = e => { e.preventDefault(); go(home); };
 $('done').onclick = () => app.mode.finish?.();
@@ -57,15 +60,27 @@ $('full').onclick = () => (isFull() ? document.exitFullscreen() : root.requestFu
 document.addEventListener('fullscreenchange', options);
 $('buzzRow').hidden = !touch || !navigator.vibrate;
 $('fullRow').hidden = !document.fullscreenEnabled;
+$('boothOpen').hidden = touch;
 $('boothOpen').onclick = () => go(booth);
 $('collection').onclick = () => { showCollection(); gallery(); $('trophies').showModal(); };
-$('invite').onclick = async () => {
-  const a = await address();
+$('invite').onclick = () => $('phone').showModal();
+/** QR kodları her yere yerleştirir: menü, büyük pencere ve sergi ekranı */
+async function invitation() {
+  const a = link.up && !touch ? await address() : null;
+  $('invite').hidden = !a;
   if (!a) return;
-  $('phoneQr').src = a.qr;
-  $('phoneUrl').textContent = a.base.replace(/^https?:\/\//, '');
-  $('phone').showModal();
-};
+  for (const id of ['inviteQr', 'phoneQr', 'boothQr']) $(id).src = a.qr;
+  for (const id of ['phoneUrl', 'boothUrl']) $(id).textContent = a.base.replace(/^https?:\/\//, '');
+  for (const el of document.querySelectorAll('.wifi')) el.hidden = !a.wifi;
+  if (a.wifi) {
+    for (const el of document.querySelectorAll('.wifiQr')) el.src = a.wifi.qr;
+    for (const el of document.querySelectorAll('.wifiName')) el.textContent = a.wifi.ad;
+  }
+  $('phoneTitle').textContent = a.wifi ? '2. Oyunu aç' : 'Oyunu aç';
+  $('boothTitle').textContent = a.wifi ? '2. Oyuna gir' : 'Telefonunla katıl';
+  const how = !a.yerel ? 'Kameranı aç, kodu okut.' : a.wifi ? `Önce ${a.wifi.ad} ağına bağlan, sonra kodu okut.` : 'Bu bilgisayarla aynı Wi-Fi\'ye bağlan, kodu okut.';
+  for (const el of document.querySelectorAll('.how')) el.textContent = how;
+}
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
 
 // ---- Girdiler ----
@@ -83,12 +98,17 @@ addEventListener('popstate', () => { if (app.mode !== home) go(home); });
 for (const type of ['contextmenu', 'dragstart', 'gesturestart']) addEventListener(type, e => { if (!e.target.closest?.('input')) e.preventDefault(); });
 
 link.on('world', () => { app.mode?.onWorld?.(); if (app.mode === home) tally(); });
-link.on('up', () => { $('invite').hidden = touch; });
+link.on('up', invitation);
 link.on('down', () => { $('invite').hidden = true; if (app.mode === home) tally(); });
 
 (function loop(now) {
   requestAnimationFrame(loop);
-  if (now - app.idle > IDLE_MS && ![home, online, booth].includes(app.mode)) go(home);
+  if (now - app.idle > IDLE_MS) {
+    app.idle = now;
+    newVisitor();
+    if (app.mode === home) for (const d of document.querySelectorAll('dialog[open]')) d.close();
+    else if (![online, booth].includes(app.mode)) go(home);
+  }
   app.mode?.frame?.(now);
 })(performance.now());
 

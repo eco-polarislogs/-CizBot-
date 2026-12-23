@@ -17,6 +17,7 @@ Riskler araştırıldı, her biri için çözüm yazıldı ve sırayla uyguland�
 | H5 | "Bilemedin" diyerek robotu haksız yenmek | Önerilen kelimede oyun doğruyu bilir, itiraz eder. Kendi kelimende yapılan oyunlar ortak skora sayılmaz | `mind.js` | Çözüldü |
 | H6 | Oda kodlarını tek tek denemek | Bağlantı başına deneme sınırı, sonra bekletme | `server/index.js` | Çözüldü |
 | H7 | Bir koltuğa iki cihazla girmek | Koltuk gizli anahtarla korunur, yeni cihaz bağlanınca eskisi düşer | `resume` | Çözüldü |
+| H9 | Robotun tahminini ekranda görüp kopya çekmek | Kapışma ve düelloda robotun kelimesi değil, yalnızca ne kadar emin olduğu görünür | `clash.js`, `duel.js` | Çözüldü |
 | H8 | Cihazdaki kaydı değiştirip seviye atlamak | Yalnızca kendi kalemlerini etkiler, ortak skora etkisi yok. Bozuk kayıt oyunu çökertmez | `store.js` | Çözüldü |
 
 Kalan risk: Kapışma tek kişilikte cihazda çalışır. Kod bilen biri, insanın yapabileceği sınırların içinde kalan sahte bir skor gönderebilir. Ödüllü bir yarışma yapılacaksa bu mod da sunucuya taşınmalı.
@@ -42,6 +43,8 @@ Kalan risk: Kapışma tek kişilikte cihazda çalışır. Kod bilen biri, insan�
 | S5 | 3B desteklenmiyor | Robotun yüzü düz olarak gösterilir, oyun çalışır | `robot.js` | Çözüldü |
 | S6 | Oyuncu standı bırakıp gider | 2 dakika dokunulmazsa menüye döner | `main.js` | Çözüldü |
 | S7 | Elektrik gider, skor silinir | Skor önce geçici dosyaya yazılır, sonra yerine konur | `world.js` | Çözüldü |
+| S9 | Ziyaretçi QR'ı göremez ya da Wi-Fi'ya bağlanamaz | QR açılış ekranında durur. `wifi.txt` dosyası varsa Wi-Fi'ya bağlayan ikinci bir QR da çıkar | `main.js`, `readWifi()` | Çözüldü |
+| S10 | Kalabalıkta takılma | Robotun düşünmesi odalara paylaştırıldı. 80 sanal cihaz ve 19 odada en kötü gecikme 649 ms'den 13 ms'ye indi | `server/index.js` | Çözüldü |
 | S8 | Güvenlik duvarı telefonları engeller | İlk açılışta "özel ağlar" için izin ver | | Sende |
 
 ## 4. Eğlence ve denge
@@ -53,6 +56,7 @@ Kalan risk: Kapışma tek kişilikte cihazda çalışır. Kod bilen biri, insan�
 | E3 | Oyuncunun robota karşı kozu yok | Sis bombası robotu kör eder. Robot da kartları karıştırır | `smoke()` | Çözüldü |
 | E4 | Tek kişi sıkılır | Kapışma: 5 çizimde bir robot sürüm atlar, hızlanır, renk değiştirir | `clash.js` | Çözüldü |
 | E5 | Tekrar oynamak için sebep yok | Seviye, 7 kalem, 8 rozet, rekor, günün en iyileri | `progress.js` | Çözüldü |
+| E7 | İlk kez gelen kuralı bilmez | Üç adımlık resimli anlatım ve robotun beklediği bir ısınma çizimi. Sergi bilgisayarında her yeni ziyaretçiye yeniden çıkar | `guide.js` | Çözüldü |
 | E6 | Zorluk ayarı tahminle yapılmış | Bilgisayar ölçümüyle kuruldu, gerçek oyuncuyla son ayar gerekli | `clash.js` | Sende: 5-10 kişiyle dene |
 
 ## 5. Güvenlik
