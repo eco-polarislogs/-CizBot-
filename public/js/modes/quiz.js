@@ -1,6 +1,8 @@
 // Çizbot çiziyor: robot çizer, oyuncu bilir
-import { app, go, later } from '../app.js';
-import { $, TUNE, beep, cards, countdown, dialog, gaze, markCard, rule, say, seconds, sinceSaid, tally, timeBar } from '../ui.js';
+import { go, later } from '../app.js';
+import { $, cards, countdown, dialog, gaze, markCard, race, rule, say, seconds, sinceSaid, stamp, timeBar } from '../ui.js';
+import { TUNE, beep, sfx } from '../audio.js';
+import { badge, beat, earn } from '../progress.js';
 import { artColor, paintArt, wipe } from '../paper.js';
 import { DRAWINGS, trace } from '../drawings.js';
 import { FX } from '../effects.js';
@@ -44,7 +46,7 @@ function ask() {
   countdown(g.i ? 3 : 4, () => {
     g.t0 = performance.now();
     beep(...TUNE.go);
-    say(r.dark ? 'Işıklar söndü! Fareyle ara.' : pick(['Bunu bilemezsin.', 'Başladım! Ne çiziyorum?', 'İyi bak!']));
+    say(r.dark ? 'Işıklar söndü! Fenerle ara.' : pick(['Bunu bilemezsin.', 'Başladım! Ne çiziyorum?', 'İyi bak!']));
   });
 }
 
@@ -60,18 +62,25 @@ function answer(i) {
     const gain = Math.round(20 + left * 80) * Math.min(g.streak, 4);
     g.score += gain;
     save.humans++;
+    g.humans++;
+    beat();
+    earn(5);
+    if (g.r.dark) badge('karanlik');
+    stamp(g.streak > 2 ? `SERİ x${g.streak}` : 'BİLDİN!', 'human');
     say(`${g.name}, doğru! +${gain} puan`, 'lose');
     beep(...TUNE.win);
     if (g.streak > 2) FX.party();
   } else {
     g.streak = 0;
     save.bots++;
+    g.bots++;
+    stamp(i === null ? 'SÜRE BİTTİ' : 'OLMADI!', 'bot');
     say(`${i === null ? 'Süre bitti!' : 'Yanlış!'} Cevap: ${g.name}.`, 'win');
-    beep(300, 220);
+    sfx.hurt();
   }
   points();
   store();
-  tally();
+  race(g.humans, g.bots);
   paintArt(g.art, { finished: true, color: g.color });
   later(2600, () => (++g.i < ROUNDS.length ? ask() : end()));
 }
@@ -80,15 +89,16 @@ function end() {
   const record = g.score > save.best;
   if (record) { save.best = g.score; store(); FX.party(); }
   dialog(record ? 'Yeni rekor!' : g.good > 4 ? 'Robotu yendin!' : 'Çizbot kazandı!',
-    `${g.score} puan, ${ROUNDS.length} çizimden ${g.good} doğru. Rekor: ${save.best}.`, 'Tekrar oyna', () => go(quiz), true);
+    `${ROUNDS.length} çizimden ${g.good} doğru. Rekor: ${save.best}.`, 'Tekrar oyna', () => go(quiz), true, g.score);
 }
 
 export const quiz = {
   name: 'quiz',
   enter() {
-    g = { i: 0, score: 0, streak: 0, good: 0 };
+    g = { i: 0, score: 0, streak: 0, good: 0, humans: 0, bots: 0 };
+    race(0, 0);
     wipe();
-    dialog('Çizbot çiziyor', `${ROUNDS.length} çizim, her birinde yeni bir numara. Ne kadar erken bilirsen o kadar çok puan. 1-4 tuşlarına bas veya tıkla.`, 'Başla', () => {
+    dialog('Çizbot çiziyor', `${ROUNDS.length} çizim, her birinde yeni bir numara. Ne kadar erken bilirsen o kadar çok puan. Kartına dokun ya da 1-4 tuşlarına bas.`, 'Başla', () => {
       $('points').hidden = false;
       ask();
     }, true);

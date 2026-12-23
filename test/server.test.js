@@ -20,7 +20,9 @@ test('iki cihaz kodla buluşur, çizim karşıya canlı gider', async () => {
   assert.equal((await choosing).choices.length, 3);
   const room = server.rooms.get(code);
   room.choose(room.drawer, 0);
-  room.tick(room.until + 1);
+  room.until = 0; // hazırlık süresini atla
+  await new Promise(ok => setTimeout(ok, 250));
+  assert.equal(room.phase, 'draw');
   const got = once(b, 'ink');
   a.emit('ink', { p: [[10, 20], [30, 40]], new: true });
   assert.deepEqual((await got)[0], { p: [[10, 20], [30, 40]], new: true });
@@ -32,4 +34,32 @@ test('sayfa, model ve QR adresi sunulur', async () => {
   assert.equal((await (await fetch(`${url}/model/model.json`)).json()).words.length, 332);
   const r = await (await fetch(`${url}/api/adres?oda=1234`)).json();
   assert.ok(r.url.endsWith('?oda=1234') && r.qr.startsWith('data:image/png'));
+});
+
+test('kopan oyuncu anahtarıyla aynı koltuğa döner, anahtarsız dönemez', async () => {
+  const a = io(url, { forceNew: true });
+  await once(a, 'connect');
+  const { code, key } = await a.emitWithAck('create', { name: 'Ayşe' });
+  a.disconnect();
+  const b = io(url, { forceNew: true });
+  await once(b, 'connect');
+  assert.ok((await b.emitWithAck('resume', { key: 'uydurma' })).error);
+  const state = once(b, 'state');
+  assert.equal((await b.emitWithAck('resume', { key })).code, code);
+  const [s] = await state;
+  assert.equal(s.players.length, 1);
+  assert.equal(JSON.stringify(s).includes(key), false, 'gizli anahtar başkalarına gitmez');
+  b.close();
+});
+
+test('kod denemesi yavaşlatılır, yabancı site bağlanamaz', async () => {
+  const a = io(url, { forceNew: true });
+  await once(a, 'connect');
+  let last;
+  for (let i = 0; i < 14; i++) last = await a.emitWithAck('join', { code: '0000', name: 'x' });
+  assert.match(last.error, /Çok deneme/);
+  a.close();
+  const evil = io(url, { forceNew: true, reconnection: false, extraHeaders: { origin: 'https://kotu.example' } });
+  await once(evil, 'connect_error');
+  evil.close();
 });

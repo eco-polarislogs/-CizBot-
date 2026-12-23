@@ -1,57 +1,121 @@
-// Giriş noktası: girdileri açık olan moda iletir ve ekran döngüsünü çalıştırır
+// Giriş noktası: yükleme ekranı, girdiler, ayarlar ve ekran döngüsü
 import { app, go } from './app.js';
-import { $, LEVELS, beep, cards, gaze, say, tally, toggleSound } from './ui.js';
-import { listen } from './paper.js';
+import { $, LEVELS, cards, gaze, say, tally, toast } from './ui.js';
+import { gallery, listen } from './paper.js';
 import { loadBrain, ready } from './brain.js';
+import { buzz, musicSwitch, sfx, unlock } from './audio.js';
+import { levelOf, showCollection } from './progress.js';
+import { address, connect, link } from './link.js';
 import { save, store } from './store.js';
 import { home } from './modes/home.js';
+import { clash } from './modes/clash.js';
 import { mind } from './modes/mind.js';
 import { quiz } from './modes/quiz.js';
 import { duel } from './modes/duel.js';
-import { online } from './modes/online.js';
+import { booth } from './modes/booth.js';
+import { online, pending } from './modes/online.js';
 
-const IDLE_MS = 90_000; // sergide: bu kadar süre dokunan olmazsa başa dön
+const IDLE_MS = 120_000; // bu kadar süre dokunan olmazsa menüye dön (sergi için)
+const query = new URLSearchParams(location.search);
 app.home = home;
 
-// Çizimi tanıyan modlar model yüklenmeden açılmaz
-const needsBrain = (mode, ...args) => (ready() ? go(mode, ...args) : say('Beynimi yüklüyorum, bir saniye...'));
-
 listen({
-  canDraw: () => app.mode.canDraw?.() ?? false,
-  onStart: () => { if (app.mode === home) needsBrain(mind, true); },
+  canDraw: () => app.mode?.canDraw?.() ?? false,
+  onStart: () => { if (app.mode === home && ready()) go(mind, true); },
   onInk: (p, fresh) => app.mode.onInk?.(p, fresh),
 });
-$('mind').onclick = () => needsBrain(mind);
-$('quiz').onclick = () => go(quiz);
-$('duel').onclick = () => needsBrain(duel);
-$('online').onclick = () => go(online);
+for (const [id, mode] of Object.entries({ clash, mind, quiz, duel, online })) $(id).onclick = () => { if (ready()) { enterFull(); go(mode); } };
 $('quit').onclick = $('dHome').onclick = () => go(home);
 $('dialog').oncancel = e => { e.preventDefault(); go(home); };
 $('done').onclick = () => app.mode.finish?.();
 $('clear').onclick = () => app.mode.onClear?.();
-$('level').onclick = () => { save.level = (save.level + 1) % LEVELS.length; store(); tally(); };
-$('sound').onclick = e => {
-  const on = toggleSound();
-  e.target.textContent = on ? 'Ses açık' : 'Ses kapalı';
-  e.target.setAttribute('aria-pressed', on);
-};
-$('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
-  ?.catch(() => say('Tam ekran için F11 tuşuna bas.'));
-
+$('smoke').onclick = () => app.mode.onSmoke?.();
+$('flag').onclick = () => app.mode.onFlag?.();
 $('cards').onclick = e => { const b = e.target.closest('button'); if (b) app.mode.choose?.(Number(b.dataset.i)); };
+
+// ---- Ayarlar ----
+const root = document.documentElement, touch = matchMedia('(pointer:coarse)').matches;
+const isFull = () => Boolean(document.fullscreenElement);
+/** Telefonda ilk oyunla birlikte tam ekrana geçer */
+function enterFull() { if (touch && !isFull()) root.requestFullscreen?.().catch(() => {}); }
+function options() {
+  $('level').replaceChildren(...LEVELS.map((l, i) => {
+    const b = document.createElement('button');
+    b.textContent = l.name;
+    b.setAttribute('aria-pressed', i === save.level);
+    b.onclick = () => { save.level = i; save.form = 0; store(); options(); };
+    return b;
+  }));
+  for (const [id, on] of [['music', save.music], ['sound', save.sound], ['buzz', save.buzz], ['full', isFull()]]) {
+    $(id).setAttribute('aria-checked', on);
+    $(id).textContent = on ? 'Açık' : 'Kapalı';
+  }
+}
+$('settings').onclick = () => { options(); $('options').showModal(); };
+for (const id of ['music', 'sound', 'buzz']) $(id).onclick = () => { save[id] = !save[id]; store(); options(); if (id === 'music') musicSwitch(); if (id === 'buzz') buzz(60); };
+$('full').onclick = () => (isFull() ? document.exitFullscreen() : root.requestFullscreen?.())?.then(options).catch(() => {});
+document.addEventListener('fullscreenchange', options);
+$('buzzRow').hidden = !touch || !navigator.vibrate;
+$('fullRow').hidden = !document.fullscreenEnabled;
+$('boothOpen').onclick = () => go(booth);
+$('collection').onclick = () => { showCollection(); gallery(); $('trophies').showModal(); };
+$('invite').onclick = async () => {
+  const a = await address();
+  if (!a) return;
+  $('phoneQr').src = a.qr;
+  $('phoneUrl').textContent = a.base.replace(/^https?:\/\//, '');
+  $('phone').showModal();
+};
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+
+// ---- Girdiler ----
+addEventListener('pointerdown', e => { unlock(); if (e.target.closest?.('button')) sfx.tap(); }, true);
 addEventListener('keydown', e => {
-  if (/^[1-8]$/.test(e.key) && !e.repeat && !document.querySelector('dialog[open]')) app.mode.choose?.(e.key - 1);
+  unlock();
+  const open = document.querySelector('dialog[open]');
+  if (/^[1-8]$/.test(e.key) && !e.repeat && !open) app.mode?.choose?.(e.key - 1);
+  if (e.key === 'Escape' && !open && app.mode !== home) go(home);
 });
 for (const type of ['pointerdown', 'pointermove', 'keydown']) addEventListener(type, () => { app.idle = performance.now(); });
 addEventListener('pointermove', e => { if (app.mode === mind || app.mode === duel) gaze(e.clientX, e.clientY); });
+addEventListener('popstate', () => { if (app.mode !== home) go(home); });
+// Gerçek oyun gibi: sağ tık menüsü, sürükleme ve yakınlaştırma yok
+for (const type of ['contextmenu', 'dragstart', 'gesturestart']) addEventListener(type, e => { if (!e.target.closest?.('input')) e.preventDefault(); });
+
+link.on('world', () => { app.mode?.onWorld?.(); if (app.mode === home) tally(); });
+link.on('up', () => { $('invite').hidden = touch; });
+link.on('down', () => { $('invite').hidden = true; if (app.mode === home) tally(); });
 
 (function loop(now) {
   requestAnimationFrame(loop);
-  if (now - app.idle > IDLE_MS && app.mode !== home && app.mode !== online) go(home);
+  if (now - app.idle > IDLE_MS && ![home, online, booth].includes(app.mode)) go(home);
   app.mode?.frame?.(now);
 })(performance.now());
 
-go(home);
-loadBrain().catch(() => say('Beynimi yükleyemedim. Sayfayı yenile.', 'lose'));
-const code = new URLSearchParams(location.search).get('oda');
-if (/^\d{4}$/.test(code ?? '')) go(online, code);
+// ---- Açılış ----
+const fill = $('bar').firstElementChild;
+async function start() {
+  try {
+    await Promise.all([loadBrain(p => { fill.style.width = `${Math.min(100, p * 100)}%`; }), connect(), document.fonts.ready]);
+  } catch {
+    $('bootText').textContent = 'Çizbot uyanamadı. Bağlantını kontrol edip tekrar aç.';
+    return;
+  }
+  fill.style.width = '100%';
+  $('rank').textContent = `Seviye ${levelOf(save.xp)}`;
+  // Sayfa yüklenirken bağlantı kurulmuş olsun diye kısa süre beklenir
+  for (let i = 0; i < 20 && link.socket && !link.up; i++) await new Promise(ok => setTimeout(ok, 100));
+  document.body.classList.remove('booting');
+  const code = query.get('oda'), back = pending();
+  try { if (code) history.replaceState(null, '', location.pathname); } catch { /* gömülü sayfa */ }
+  go(home);
+  if (query.has('ekran')) go(booth);
+  else if (back && link.up) go(online, '', back);
+  else if (/^\d{4}$/.test(code ?? '')) go(online, code);
+}
+start();
+
+// Kurulu uygulama gibi çevrimdışı açılabilsin
+if ('serviceWorker' in navigator && isSecureContext && !globalThis.Capacitor && self === top) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

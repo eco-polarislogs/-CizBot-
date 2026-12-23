@@ -1,16 +1,19 @@
-// Ekrandaki ortak parçalar: konuşma balonu, kartlar, pencere, ses, skor, müze
+// Ekrandaki ortak parçalar: konuşma balonu, kartlar, pencere, skor çubuğu, damga
 import { app, later } from './app.js';
 import { BOT } from './robot.js';
+import { beep, buzz, sfx } from './audio.js';
+import { link } from './link.js';
 import { save } from './store.js';
 
 export const $ = id => document.getElementById(id);
+// Robotun odaklanma süreleri (ms) ve şaşırma payı (0: hep en iyi tahminini söyler)
 export const LEVELS = [
-  { name: 'Kolay', mind: 7000, duel: 20000 },
-  { name: 'Orta', mind: 4800, duel: 13000 },
-  { name: 'Zor', mind: 2500, duel: 6500 },
-]; // robotun odaklanma süreleri (ms)
+  { name: 'Kolay', mind: 6500, duel: 20000, wobble: 1.5 },
+  { name: 'Orta', mind: 4500, duel: 13000, wobble: 0.9 },
+  { name: 'Zor', mind: 2500, duel: 6500, wobble: 0.35 },
+];
 
-let spoke = 0, soundOn = true, audio;
+let spoke = 0;
 export const sinceSaid = () => performance.now() - spoke;
 export function say(text, mood) {
   $('say').textContent = text;
@@ -19,64 +22,68 @@ export function say(text, mood) {
   spoke = performance.now();
 }
 
-export function toggleSound() { return (soundOn = !soundOn); }
-export function beep(...notes) {
-  if (!soundOn) return;
-  try {
-    audio ??= new AudioContext();
-    notes.forEach((hz, i) => {
-      const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime + i * 0.11;
-      osc.type = 'triangle';
-      osc.frequency.value = hz;
-      gain.gain.setValueAtTime(0.16, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-      osc.connect(gain).connect(audio.destination);
-      osc.start(t);
-      osc.stop(t + 0.17);
-    });
-  } catch { /* ses yoksa oyun sessiz devam eder */ }
-}
-export const TUNE = { win: [523, 659, 784], lose: [330, 262, 196], go: [440, 660], bad: [200, 140] };
-
 /** Numaralı kartları dizer. look: '' | 'wide' */
 export function cards(labels, look = '') {
   const box = $('cards');
   box.hidden = !labels.length;
-  box.className = look || (labels.length > 4 ? 'eight' : '');
+  box.className = look || (labels.length > 6 ? 'eight' : labels.length > 4 ? 'six' : '');
   box.replaceChildren(...labels.map((text, i) => {
     const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('span');
     n.textContent = i + 1;
     s.textContent = text;
     b.dataset.i = i;
-    b.style.animationDelay = `${i * 0.13}s`;
+    b.style.animationDelay = `${i * 0.08}s`;
     b.append(n, s);
     return b;
   }));
 }
 export const markCard = (i, look) => $('cards').children[i]?.classList.add(look);
+export function dealCards() {
+  $('cards').classList.add('deal');
+  [...$('cards').children].forEach((_, i) => setTimeout(sfx.card, i * 80));
+  setTimeout(() => $('cards').classList.remove('deal'), 1200);
+}
 
-/** Kartlar tek tek açılır, herkes okusun diye geri sayılır, sonra oyun başlar */
+/** Kartlar açılır, herkes okusun diye geri sayılır, sonra oyun başlar */
 export function countdown(seconds, done, title = 'Kartları oku!') {
   $('count').hidden = false;
   $('count').firstElementChild.textContent = title;
-  $('cards').classList.add('deal');
+  dealCards();
   (function step(n) {
-    if (!n) { $('count').hidden = true; $('cards').classList.remove('deal'); return done?.(); }
+    if (!n) { $('count').hidden = true; return done?.(); }
     $('count').lastElementChild.textContent = n;
     beep(380);
     later(850, () => step(n - 1));
   })(seconds);
 }
 
+/** Kâğıdın üstüne vurulan büyük yazı: "İNSAN!", "ÇİZBOT!" */
+export function stamp(text, side = '', ms = 1100) {
+  const el = $('stamp');
+  el.hidden = true;
+  void el.offsetWidth; // canlandırmayı baştan başlat
+  el.textContent = text;
+  el.className = side;
+  el.hidden = false;
+  sfx.stamp();
+  buzz(side === 'bot' ? 120 : 40);
+  later(ms, () => { el.hidden = true; });
+}
+
 export const rule = text => { $('rule').textContent = text; };
-export const timeBar = ratio => { $('time').style.width = `${Math.max(0, Math.min(1, ratio)) * 100}%`; };
+export function timeBar(ratio) {
+  $('time').style.width = `${Math.max(0, Math.min(1, ratio)) * 100}%`;
+  $('time').classList.toggle('low', ratio > 0 && ratio < 0.25);
+}
 export const seconds = ms => `${Math.max(0, Math.ceil(ms / 1000))} sn`;
 
 let onOk = null;
-/** Oyun penceresi. home: "Ana sayfa" düğmesi görünsün mü */
-export function dialog(title, text, ok, fn, home = false) {
+/** Oyun penceresi. home: "Ana menü" düğmesi, big: ortadaki dev sayı */
+export function dialog(title, text, ok, fn, home = false, big = '') {
   $('dTitle').textContent = title;
   $('dText').textContent = text;
+  $('dBig').textContent = big;
+  $('dBig').hidden = big === '';
   $('dOk').textContent = ok;
   $('dHome').hidden = !home;
   onOk = fn;
@@ -84,6 +91,19 @@ export function dialog(title, text, ok, fn, home = false) {
   $('dOk').focus();
 }
 $('dOk').onclick = () => { $('dialog').close(); onOk?.(); };
+
+const queue = [];
+/** Üstten inen kısa bildirim; art arda gelenler sıraya girer */
+export function toast(text) {
+  queue.push(text);
+  if (queue.length > 1) return;
+  (function next() {
+    if (!queue.length) return;
+    $('toast').textContent = queue[0];
+    $('toast').classList.add('on');
+    setTimeout(() => { $('toast').classList.remove('on'); setTimeout(() => { queue.shift(); next(); }, 450); }, 2100);
+  })();
+}
 
 $('brain').innerHTML = '<div hidden><u></u><span></span><span></span></div>'.repeat(4);
 /** Robotun aklındaki ilk dört tahmin: [ad, olasılık] */
@@ -98,25 +118,38 @@ export function brain(list = []) {
   });
 }
 
+/** İnsanlık - Çizbot çubuğu. Arka plandaki sınır da aynı orana kayar */
+export function race(humans, bots) {
+  const total = humans + bots, share = total ? 50 + ((humans - bots) / (total + 6)) * 42 : 50;
+  $('humans').textContent = humans.toLocaleString('tr');
+  $('bots').textContent = bots.toLocaleString('tr');
+  $('race').setAttribute('aria-label', `İnsanlık ${humans}, Çizbot ${bots}`);
+  document.documentElement.style.setProperty('--split', Math.max(16, Math.min(84, share)).toFixed(1));
+}
+/** Menüde herkesin ortak skoru; sunucu yoksa bu cihazın skoru */
 export function tally() {
-  $('humans').textContent = save.humans;
-  $('bots').textContent = save.bots;
-  $('level').textContent = `Çizbot: ${LEVELS[save.level].name}`;
+  if (link.up && link.world) race(link.world.humans, link.world.bots);
+  else race(save.humans, save.bots);
 }
 
 /** Robotun bakacağı ekran noktası */
 export function gaze(x, y) {
-  const r = $('bot').getBoundingClientRect(), clamp = v => Math.max(-1, Math.min(1, v));
-  BOT.look(clamp(((x - r.left - r.width / 2) / innerWidth) * 1.8), clamp((-(y - r.top - r.height * 0.4) / innerHeight) * 1.8));
+  const [bx, by] = BOT.spot(), clamp = v => Math.max(-1, Math.min(1, v));
+  BOT.look(clamp(((x - bx) / innerWidth) * 1.8), clamp((-(y - by) / innerHeight) * 1.8));
 }
 
+app.wipe = () => {
+  $('wipe').classList.remove('go');
+  void $('wipe').offsetWidth;
+  $('wipe').classList.add('go');
+};
 /** Yeni moda geçerken her şeyi temiz hale getirir */
 app.reset = () => {
-  $('dialog').close();
-  for (const id of ['done', 'clear', 'points', 'count', 'board']) $(id).hidden = true;
+  for (const d of document.querySelectorAll('dialog[open]')) d.close();
+  for (const id of ['done', 'clear', 'smoke', 'flag', 'points', 'count', 'board', 'hearts', 'emotes', 'stamp', 'booth', 'modes']) $(id).hidden = true;
   $('quit').hidden = false;
-  $('modes').hidden = true;
   document.body.className = 'busy';
+  BOT.skin(0);
   cards([]);
   brain();
   rule('');

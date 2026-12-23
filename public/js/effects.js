@@ -1,6 +1,64 @@
-// Kıvılcım ve konfeti
-export const FX=(()=>{const c=document.getElementById('fx'),x=c.getContext('2d'),q=[];let on=0;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function step(){x.clearRect(0,0,c.width,c.height);for(let i=q.length;i--;){const p=q[i];p.l-=p.d;p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.vx*=.985;p.r+=p.w;if(p.l<=0||p.y>c.height+30){q.splice(i,1);continue}x.save();x.translate(p.x,p.y);x.globalAlpha=Math.min(1,p.l*2);x.fillStyle=p.c;if(p.k){x.rotate(p.r);x.scale(1,Math.cos(p.r*2.3));x.fillRect(-p.s,-p.s*.6,p.s*2,p.s*1.2)}else{x.beginPath();x.arc(0,0,p.s*p.l,0,7);x.fill()}x.restore()}if(q.length)requestAnimationFrame(step);else on=0}
-const go=()=>{if(!on){on=1;c.width=innerWidth;c.height=innerHeight;requestAnimationFrame(step)}},rn=(a,b)=>a+Math.random()*(b-a),K=['#2b4bf2','#ff3d8b','#ffd21f','#7b4dff','#19c37d'];
-return{spark(X,Y){if(calm||q.length>400)return;for(let i=0;i<2;i++)q.push({x:X,y:Y,vx:rn(-1.6,1.6),vy:rn(-2,.6),g:.07,l:1,d:.035,s:rn(2,5),c:K[Math.random()*5|0],r:0,w:0});go()},
-party(){if(calm)return;for(const s of[0,1])for(let i=0;i<110;i++)q.push({k:1,x:s*innerWidth,y:innerHeight*.75,vx:(s?-1:1)*rn(3,19),vy:rn(-21,-7),g:.36,l:2.4,d:.013,s:rn(5,10),c:K[Math.random()*5|0],r:rn(0,6),w:rn(-.2,.2)});go()}}})();
+// Kıvılcım, konfeti ve sis: arayüzün üstündeki 2B katman
+const c = document.getElementById('fx'), x = c.getContext('2d'), parts = [];
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const COLORS = ['#2456f5', '#f0306e', '#ffd42e', '#c9b0ff', '#2fe3a1', '#4fc8ff'];
+const rnd = (a, b) => a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)];
+let running = false;
+
+function step() {
+  x.clearRect(0, 0, c.width, c.height);
+  for (let i = parts.length; i--;) {
+    const p = parts[i];
+    p.life -= p.fade;
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += p.g;
+    p.vx *= 0.985;
+    p.r += p.w;
+    if (p.life <= 0 || p.y > c.height + 40) { parts.splice(i, 1); continue; }
+    x.save();
+    x.translate(p.x, p.y);
+    x.globalAlpha = Math.min(1, p.life * 2) * (p.kind === 'smoke' ? 0.55 : 1);
+    x.fillStyle = p.color;
+    if (p.kind === 'paper') {
+      x.rotate(p.r);
+      x.scale(1, Math.cos(p.r * 2.3));
+      x.fillRect(-p.s, -p.s * 0.6, p.s * 2, p.s * 1.2);
+    } else {
+      x.beginPath();
+      x.arc(0, 0, p.kind === 'smoke' ? p.s * (2 - p.life) : p.s * p.life, 0, 7);
+      x.fill();
+    }
+    x.restore();
+  }
+  if (parts.length) requestAnimationFrame(step); else { running = false; x.clearRect(0, 0, c.width, c.height); }
+}
+function run() {
+  if (running) return;
+  running = true;
+  c.width = innerWidth;
+  c.height = innerHeight;
+  requestAnimationFrame(step);
+}
+
+export const FX = {
+  spark(X, Y, colors = COLORS) {
+    if (calm || parts.length > 400) return;
+    for (let i = 0; i < 2; i++) parts.push({ x: X, y: Y, vx: rnd(-1.6, 1.6), vy: rnd(-2, 0.6), g: 0.07, life: 1, fade: 0.035, s: rnd(2, 5), color: any(colors), r: 0, w: 0 });
+    run();
+  },
+  burst(X, Y, colors = COLORS) {
+    if (calm) return;
+    for (let i = 0; i < 46; i++) { const a = rnd(0, 6.3), v = rnd(3, 13); parts.push({ x: X, y: Y, vx: v * Math.cos(a), vy: v * Math.sin(a) - 3, g: 0.25, life: 1.3, fade: 0.025, s: rnd(4, 10), color: any(colors), r: 0, w: 0 }); }
+    run();
+  },
+  party() {
+    if (calm) return;
+    for (const s of [0, 1]) for (let i = 0; i < 100; i++) parts.push({ kind: 'paper', x: s * innerWidth, y: innerHeight * 0.75, vx: (s ? -1 : 1) * rnd(3, 19), vy: rnd(-21, -7), g: 0.36, life: 2.4, fade: 0.013, s: rnd(5, 10), color: any(COLORS), r: rnd(0, 6), w: rnd(-0.2, 0.2) });
+    run();
+  },
+  smoke([X, Y, size]) {
+    for (let i = 0; i < (calm ? 14 : 60); i++) parts.push({ kind: 'smoke', x: X + rnd(-0.3, 0.3) * size, y: Y + rnd(-0.2, 0.2) * size, vx: rnd(-0.6, 0.6), vy: rnd(-0.6, 0.1), g: 0, life: rnd(1, 1.9), fade: 0.0045, s: size * rnd(0.07, 0.16), color: any(['#e8ebf5', '#c9cfe0', '#aab2c9']), r: 0, w: 0 });
+    run();
+  },
+};

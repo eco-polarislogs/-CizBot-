@@ -5,10 +5,11 @@ import { Room, RULES } from '../server/room.js';
 const words = Array.from({ length: 40 }, (_, i) => ({ ad: `kelime${i}`, tur: i % 2 ? 'h' : 'e' }));
 
 /** İki kişilik oda; robotun aklındaki kelime `mind` ile ayarlanır */
-function setup() {
+function setup({ level = 0, chance = 0.99, onRound } = {}) {
   const out = {}, mind = { word: -1 };
   const net = { words, classify: () => words.map((_, i) => (i === mind.word ? 20 : 0)) };
-  const room = new Room('1234', net, (id, event, data) => (out[id] ??= []).push([event, data]), 0);
+  const room = new Room('1234', net, (id, event, data) => (out[id] ??= []).push([event, data]), 0, { onRound, random: () => chance });
+  room.level = level;
   room.join('a', 'Ayşe');
   room.join('b', 'Bora');
   const state = id => out[id].filter(e => e[0] === 'state').at(-1)[1];
@@ -76,7 +77,7 @@ test('robot gözü kapalıyken tahmin etmez, sonra bilir ama kelimeyi söylemez'
   g.room.draw('a', { p: line, new: true });
   g.wait(RULES.robotShutMs - 200);
   assert.equal(g.room.robot.done, false);
-  g.wait(RULES.robotFocusMs[1] + 3000);
+  g.wait(RULES.robotFocusMs[0] * 1.7 + 3000);
   assert.equal(g.room.robot.done, true);
   assert.ok(g.room.robot.score > 0);
   assert.equal(g.room.phase, 'draw');
@@ -109,4 +110,80 @@ test('aynı adlar ayrılır, dolu odaya girilmez', () => {
   assert.equal(room.players.get('c').name, 'Bora 2');
   for (const id of 'defgh') room.join(id, id);
   assert.equal(room.join('i', 'Fazla'), 'Bu oda dolu.');
+});
+
+test('robot bildiği halde bazen yanlış kelime söyler', () => {
+  const g = setup({ chance: 0.01 });
+  toDraw(g);
+  g.mind.word = g.room.word;
+  g.room.draw('a', { p: line, new: true });
+  g.wait(RULES.robotShutMs + RULES.robotFocusMs[0] + 1500);
+  assert.ok(g.out.b.some(e => e[0] === 'news' && e[1].kind === 'robotWrong'));
+});
+
+test('sis bombası robotu durdurur, turda bir kez atılır', () => {
+  const g = setup({ level: 2 });
+  toDraw(g);
+  g.mind.word = g.room.word;
+  g.room.draw('a', { p: line, new: true });
+  g.wait(RULES.robotShutMs);
+  g.room.smoke('b');
+  assert.equal(g.room.smoked, false);
+  g.room.smoke('a');
+  const until = g.room.robot.stun;
+  g.wait(3000);
+  g.room.smoke('a');
+  assert.equal(g.room.robot.stun, until);
+  assert.equal(g.room.robot.done, false);
+});
+
+test('robot kartları karıştırınca kapanan kartlar doğru kalır', () => {
+  const g = setup({ level: 2 });
+  toDraw(g);
+  g.room.draw('a', { p: line, new: true });
+  const wrong = g.room.cards.findIndex(c => c !== g.room.word), name = words[g.room.cards[wrong]].ad;
+  g.room.guess('b', wrong);
+  g.wait(29_000);
+  assert.ok(g.out.b.some(e => e[0] === 'news' && e[1].kind === 'trick'));
+  const s = g.state('b');
+  assert.equal(s.cards[s.tried[0]], name);
+});
+
+test('yazı yazma bildirimi turu iptal eder ve puanları geri alır', () => {
+  let counted = 0;
+  const g = setup({ onRound: () => counted++ });
+  g.room.join('c', 'Can');
+  g.room.join('d', 'Derya');
+  toDraw(g);
+  g.room.draw('a', { p: line, new: true });
+  g.room.guess('b', g.room.cards.indexOf(g.room.word));
+  assert.ok(g.room.players.get('b').score > 0);
+  g.room.flag('a');
+  g.room.flag('c');
+  assert.equal(g.room.phase, 'draw');
+  g.room.flag('d');
+  assert.equal(g.room.phase, 'reveal');
+  assert.deepEqual([...g.room.players.values()].map(p => p.score), [0, 0, 0, 0]);
+  assert.equal(counted, 0);
+});
+
+test('bağlantısı kopan oyuncu yerine döner, dönmezse çıkarılır', () => {
+  const g = setup();
+  toDraw(g);
+  g.room.draw('a', { p: line, new: true });
+  g.room.drop('b');
+  g.wait(5000);
+  assert.ok(g.room.back('b'));
+  assert.deepEqual(g.out.b.at(-1), ['sheet', [line]]);
+  g.room.drop('b');
+  g.wait(RULES.awayMs + 200);
+  assert.equal(g.room.players.has('b'), false);
+  assert.equal(g.room.phase, 'lobby');
+});
+
+test('hiç çizmeyenin turu geçilir', () => {
+  const g = setup();
+  toDraw(g);
+  g.wait(RULES.noInkMs + 200);
+  assert.equal(g.room.phase, 'reveal');
 });

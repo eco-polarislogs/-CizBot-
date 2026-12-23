@@ -1,0 +1,10 @@
+{
+  "appId": "com.ecren.cizbot",
+  "appName": "Çizbot",
+  "webDir": "www",
+  "backgroundColor": "#17103a",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

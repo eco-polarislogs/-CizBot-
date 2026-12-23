@@ -1,15 +1,18 @@
 // Aynı bilgisayarda düello: biri çizer, arkadaşı ve robot aynı kartlardan tahmin eder
 import { go, later } from '../app.js';
-import { $, LEVELS, TUNE, beep, brain, cards, countdown, dialog, markCard, rule, say, seconds, sinceSaid, tally, timeBar } from '../ui.js';
+import { $, LEVELS, brain, cards, countdown, dialog, markCard, race, rule, say, seconds, sinceSaid, stamp, timeBar } from '../ui.js';
+import { TUNE, beep, sfx } from '../audio.js';
+import { BOT } from '../robot.js';
+import { beat, earn } from '../progress.js';
 import { paper, toGallery, wipe } from '../paper.js';
 import { FX } from '../effects.js';
-import { guess, inkLength, words } from '../brain.js';
+import { guess, inkLength, result, words } from '../brain.js';
 import { asQuestion, pick, save, shuffle, store } from '../store.js';
 
 // shut: robotun gözünü kapattığı süre (sn)
 const ROUNDS = [
   { name: 'Serbest çizim', text: 'İstediğin gibi çiz. 35 saniyen var.', t: 35, shut: 10 },
-  { name: 'Tek çizgi', text: 'Mouse tuşunu bırakınca çizim biter. 30 saniyen var.', t: 30, shut: 9, one: true },
+  { name: 'Tek çizgi', text: 'Kalemi kaldırınca çizim biter. 30 saniyen var.', t: 30, shut: 9, one: true },
   { name: 'Son 15 saniye', text: 'Sadece 15 saniyen var. Hızlı ol!', t: 15, shut: 5 },
 ];
 const EASY = 48; // listenin başındaki, çizmesi kolay kelimeler
@@ -18,12 +21,12 @@ let g;
 
 function round() {
   const r = ROUNDS[g.i], pool = shuffle(Array.from({ length: EASY }, (_, i) => i).filter(i => !g.used.includes(i)));
-  Object.assign(g, { r, phase: 'word', word: pool[0], options: shuffle(pool.slice(0, 8)), humanNo: new Set(), botNo: new Set(), humanLock: 0, botLock: 0, lead: -1, since: 0 });
+  Object.assign(g, { r, phase: 'word', word: pool[0], options: shuffle(pool.slice(0, 8)), humanNo: new Set(), botNo: new Set(), humanLock: 0, botLock: 0, lead: -1, since: 0, slip: Math.random() < LEVELS[save.level].wobble * 0.3 });
   g.used.push(g.word);
-  $('clear').hidden = true;
+  $('clear').hidden = $('smoke').hidden = true;
   wipe(); cards([]); brain(); rule(''); timeBar(0);
   dialog(`Tur ${g.i + 1}: ${r.name}`, `${r.text} Tahmin edecek kişi arkasını dönsün, kelime çıkacak.`, 'Arkasını döndü, göster', () =>
-    dialog(words[g.word].ad, 'Bunu çiz. Harf ve rakam yazmak yasak! Arkadaşın 1-8 tuşlarıyla tahmin edecek.', 'Ezberledim, başla', begin, true), true);
+    dialog(words[g.word].ad, 'Bunu çiz. Harf ve rakam yazmak yasak! Arkadaşın kartlara dokunarak ya da 1-8 tuşlarıyla tahmin edecek.', 'Ezberledim, başla', begin, true), true);
 }
 
 function begin() {
@@ -36,6 +39,7 @@ function begin() {
     g.awake = false;
     g.phase = 'play';
     $('clear').hidden = Boolean(g.r.one);
+    $('smoke').hidden = false;
     say(`Çiz! ${g.r.shut} saniye daha gözüm kapalı.`);
     beep(...TUNE.go);
   });
@@ -44,18 +48,19 @@ function begin() {
 function finish(winner) {
   g.phase = 'over';
   paper.pen = null;
-  $('clear').hidden = true;
+  $('clear').hidden = $('smoke').hidden = true;
   const name = words[g.word].ad;
   if (winner === 'human') {
-    g.humans++; save.humans++; toGallery(name); FX.party();
+    g.humans++; save.humans++; toGallery(name); FX.party(); beat(); earn(10); stamp('İNSANLIK!', 'human', 1700);
     say('Olamaz, insanlar benden hızlı!', 'lose'); beep(...TUNE.win);
   } else if (winner === 'bot') {
-    g.bots++; save.bots++;
+    g.bots++; save.bots++; stamp('ÇİZBOT!', 'bot', 1700);
     say(`${name}! Yine ben kazandım.`, 'win'); beep(...TUNE.lose);
   } else { say('Kimse bilemedi. Bu çizim neydi öyle?', 'idle'); beep(220); }
   g.options.forEach((o, k) => markCard(k, o === g.word ? 'right' : 'wrong'));
+  if (winner) result(winner === 'bot');
   store();
-  tally();
+  race(g.humans, g.bots);
   later(2200, () => {
     const text = `İnsanlar ${g.humans}, Çizbot ${g.bots}. Kelime: ${name}.`;
     if (++g.i < ROUNDS.length) return dialog({ human: 'İnsanlar bildi!', bot: 'Çizbot bildi!' }[winner] ?? 'Süre bitti', text, 'Sonraki tur', round, true);
@@ -72,11 +77,13 @@ function look(now) {
   if (now < g.botLock) return;
   // Çizen durduysa ve robot yeterince eminse söyler; hiç durmazsa daha uzun bekler
   if (p > SURE && now - g.since > (paper.pen ? 3500 : HOLD) && (paper.pen || now - paper.lift > 900)) {
-    if (top === g.word) return finish('bot');
-    g.botNo.add(top);
+    let said = top;
+    if (g.slip && list.length > 1) { g.slip = false; said = list[1][0]; }
+    if (said === g.word) return finish('bot');
+    g.botNo.add(said);
     g.botLock = now + 3500;
     g.lead = -1;
-    say(`${words[top].ad} dedim, yanlışmış! Kandırdın beni.`, 'lose');
+    say(`${words[said].ad} dedim, yanlışmış! Kandırdın beni.`, 'lose');
     beep(...TUNE.bad);
   } else if (sinceSaid() > 2000) {
     say(p > 0.6 ? 'Buldum sayılır...' : pick([`Hmm... ${asQuestion(words[top].ad)}`, 'Bunu bilerek mi böyle çizdin?', 'Arkadaşın da anlamıyor bence.']), 'think');
@@ -85,8 +92,18 @@ function look(now) {
 
 export const duel = {
   name: 'duel',
-  enter() { g = { i: 0, humans: 0, bots: 0, used: [], phase: 'word' }; round(); },
+  enter() { g = { i: 0, humans: 0, bots: 0, used: [], phase: 'word' }; race(0, 0); round(); },
   canDraw: () => g.phase === 'play' && !(g.r.one && paper.strokes.length && !paper.pen),
+  onSmoke() {
+    if (g.phase !== 'play') return;
+    const now = performance.now();
+    $('smoke').hidden = true;
+    g.botLock = Math.max(now, g.open) + 6000;
+    g.lead = -1;
+    FX.smoke(BOT.spot());
+    sfx.smoke();
+    say('Öhö öhö! Hiçbir şey göremiyorum!', 'lose');
+  },
   onClear: () => { if (g.phase === 'play') wipe(); },
   choose(i) {
     const now = performance.now(), w = g.options?.[i];

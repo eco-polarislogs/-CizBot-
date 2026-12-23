@@ -1,64 +1,316 @@
-// 3B robot. BOT.mood('idle'|'think'|'win'|'lose'), BOT.look(x,y) -1..1, BOT.talk()
-import "../vendor/three.min.js";
+// 3B sahne: Çizbot, podyumu ve iki tarafın uçan eşyaları. Tüm ekranı kaplar, arayüzün arkasında durur.
+// Robot, #bot kutusunun olduğu yere yerleşir; kutu taşınınca robot da oraya kayar.
+import '../vendor/three.min.js';
 const THREE = globalThis.THREE;
-export const BOT=(()=>{
-const box=document.getElementById('bot'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-// Yüz ekranı: 2B tuvale çizilir, sonra kavisli cama yansıtılır
-const F=document.createElement('canvas');F.width=640;F.height=440;const g=F.getContext('2d');
-// h göz boyu, h2 sağ göz boyu, arc gülen göz, tilt endişe, smile ağız kavisi, open ağız açıklığı
-const P={idle:{h:112,h2:112,arc:0,tilt:0,smile:26,open:0,c:[110,225,255]},think:{h:44,h2:86,arc:0,tilt:-.1,smile:0,open:0,c:[255,205,90]},hide:{h:12,h2:12,arc:0,tilt:0,smile:30,open:0,c:[110,225,255]},win:{h:100,h2:100,arc:1,tilt:0,smile:46,open:1,c:[120,255,190]},lose:{h:128,h2:128,arc:0,tilt:.3,smile:-34,open:0,c:[255,130,150]}};
-let m='idle',v=structuredClone(P.idle),lx=0,ly=0,tx=0,ty=0,talk=0,since=0;
-const mix=(a,b,k)=>a+(b-a)*k;
-function face(t){const p=P[m];for(const k in p)v[k]=k=='c'?v.c.map((a,i)=>mix(a,p.c[i],.14)):mix(v[k],p[k],.18);
- const col=`rgb(${v.c.map(Math.round)})`,bl=t%4.1<.13?.08:1;g.fillStyle='#070b26';g.fillRect(0,0,640,440);
- g.fillStyle=g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=34;g.lineCap='round';
- for(const s of[-1,1]){g.save();g.translate(320+s*116+lx*40,170-ly*26);g.rotate(s*v.tilt);const h=(s<0?v.h:v.h2)*bl;
-  if(v.arc>.5){g.lineWidth=28;g.beginPath();g.arc(0,30,46,Math.PI*1.08,Math.PI*1.92);g.stroke()}
-  else{g.beginPath();g.roundRect(-40,-h/2,80,h,Math.min(38,h/2));g.fill();if(h>70){g.shadowBlur=0;g.fillStyle='#fff';g.globalAlpha=.85;g.beginPath();g.ellipse(14,-h*.24,12,14,0,0,7);g.fill();g.globalAlpha=1;g.fillStyle=col;g.shadowBlur=34}}g.restore()}
- g.save();g.translate(320+lx*30,316-ly*18);const say=talk>t?Math.abs(Math.sin(t*17))*30:0;g.lineWidth=17;g.beginPath();
- if(v.open>.4||say>6){const w=v.open>.4?78:44,d=v.open>.4?62+say*.5:say+8;g.moveTo(-w,-12);g.quadraticCurveTo(0,d*1.7,w,-12);g.closePath();g.fill()}
- else{g.moveTo(-58,-v.smile/2);g.quadraticCurveTo(0,v.smile*1.3,58,-v.smile/2);g.stroke()}g.restore();
- if(m=='think')for(let i=0;i<3;i++){g.globalAlpha=.3+.7*Math.max(0,Math.sin(t*5-i));g.beginPath();g.arc(286+i*34,390,8,0,7);g.fill()}g.globalAlpha=1;
- g.shadowBlur=0;g.fillStyle='#0003';for(let y=0;y<440;y+=6)g.fillRect(0,y,640,2)}
-const api={mood(x){if(x!=m){m=x;since=performance.now()/1e3}},look(x,y){tx=x;ty=y},talk(){talk=performance.now()/1e3+.9}};
-let R;try{R=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch{}
-if(!R){box.className='flat';box.append(F);(function f(n){requestAnimationFrame(f);lx=mix(lx,tx,.1);ly=mix(ly,ty,.1);face(n/1e3)})(0);return api}
-box.append(R.domElement);R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.12;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-const S=new THREE.Scene,C=new THREE.PerspectiveCamera(27,1,.1,60);
-// Stüdyo yansımaları: ışık panelleri olan küçük bir oda
-{const e=new THREE.Scene,pan=(c,i,x,y,z,w,h)=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(i),side:2}));q.position.set(x,y,z);q.lookAt(0,0,0);e.add(q)};
- e.add(new THREE.Mesh(new THREE.SphereGeometry(20,24,16),new THREE.MeshBasicMaterial({color:'#9fc3ea',side:1})));pan('#fff',9,-6,7,6,5,4);pan('#fff',6,8,3,4,1.6,8);pan('#d8f0ff',4,0,10,-2,9,5);pan('#ff6fb0',2.5,0,-8,3,12,5);
- S.environment=new THREE.PMREMGenerator(R).fromScene(e,.03).texture}
-const key=new THREE.DirectionalLight('#ffffff',2.4);key.position.set(-3.5,6,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.radius=7;key.shadow.bias=-.0006;key.shadow.normalBias=.03;Object.assign(key.shadow.camera,{left:-3,right:3,top:3.4,bottom:-3});S.add(key);
-const rim=new THREE.DirectionalLight('#ff8ad0',2.2);rim.position.set(4,2,-4);S.add(rim);
-// Yumuşak köşeli kutu (süperelipsoid)
-function soft(x,y,z,n=4){const q=new THREE.SphereGeometry(1,72,48);q.rotateY(-Math.PI/2);const a=q.attributes.position,b=q.attributes.normal,u=q.attributes.uv;for(let i=0;i<a.count;i++){let p=[a.getX(i),a.getY(i),a.getZ(i)];const r=(p.reduce((s,k)=>s+Math.abs(k)**n,0))**(-1/n);p=p.map(k=>k*r);const d=p.map((k,j)=>Math.sign(k)*Math.abs(k)**(n-1)/[x,y,z][j]),l=Math.hypot(...d);a.setXYZ(i,p[0]*x,p[1]*y,p[2]*z);b.setXYZ(i,...d.map(k=>k/l));u.setXY(i,(p[0]+1)/2,(p[1]+1)/2)}return q}
-const mat=(color,o)=>new THREE.MeshPhysicalMaterial({color,roughness:.34,clearcoat:1,clearcoatRoughness:.08,...o});
-const blue=mat('#0f3cff'),cream=mat('#ffffff',{roughness:.42}),red=mat('#ffc400'),dark=mat('#181b33',{roughness:.5}),metal=new THREE.MeshStandardMaterial({color:'#e9e2d8',metalness:1,roughness:.22});
-const add=(par,geo,ma,x=0,y=0,z=0)=>{const q=new THREE.Mesh(geo,ma);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;par.add(q);return q};
-const bot=new THREE.Group,head=new THREE.Group;S.add(bot);bot.add(head);head.position.y=.62;
-add(head,soft(1.28,.94,.86),blue);add(head,soft(1.1,.77,.3,5),cream,0,0,.68);
-const tex=new THREE.CanvasTexture(F);tex.colorSpace=THREE.SRGBColorSpace;
-add(head,soft(1,.67,.26,5),new THREE.MeshPhysicalMaterial({color:'#04061a',roughness:.2,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:.55,emissive:'#fff',emissiveMap:tex,emissiveIntensity:1.05}),0,0,.8).castShadow=false;
-for(const s of[-1,1]){const cy=(r,h)=>{const q=new THREE.CylinderGeometry(r,r,h,48);q.rotateZ(Math.PI/2);return q};add(head,cy(.36,.2),cream,s*1.32,0,0);const t=add(head,new THREE.TorusGeometry(.33,.085,20,48),red,s*1.42,0,0);t.rotation.y=Math.PI/2;add(head,cy(.2,.1),metal,s*1.42,0,0)}
-add(head,new THREE.CylinderGeometry(.16,.22,.12,32),cream,0,.96,0);const ant=new THREE.Group;ant.position.y=1;head.add(ant);add(ant,new THREE.CylinderGeometry(.03,.03,.36,16),metal,0,.18,0);
-const lamp=add(ant,new THREE.SphereGeometry(.12,32,24),new THREE.MeshStandardMaterial({color:'#ff4f9a',emissive:'#ff2f8a',emissiveIntensity:1.6,roughness:.3}),0,.42,0);
-const body=new THREE.Group;bot.add(body);body.position.y=-.84;add(body,new THREE.CylinderGeometry(.2,.24,.3,32),metal,0,.48,0);add(body,soft(.64,.46,.48,2.8),blue);add(body,soft(.4,.27,.12,3),cream,0,.02,.42);
-const heart=add(body,new THREE.SphereGeometry(.09,24,16),lamp.material,0,.03,.54);
-const hands=[-1,1].map(s=>{const h=new THREE.Group;bot.add(h);add(h,soft(.2,.23,.2,2.6),cream);const t=add(h,soft(.075,.13,.08,2.2),cream,-s*.19,.06,.04);t.rotation.z=s*.7;const w=add(h,new THREE.TorusGeometry(.13,.05,16,36),red,0,-.22,0);w.rotation.x=Math.PI/2;return h});
-// Podyum
-const pod=new THREE.Group;S.add(pod);pod.position.y=-1.62;add(pod,new THREE.CylinderGeometry(1.35,1.42,.2,72),cream);const ring=add(pod,new THREE.TorusGeometry(1.37,.035,14,90),new THREE.MeshStandardMaterial({color:'#fff',emissive:'#ffb52e',emissiveIntensity:2}),0,-.02,0);ring.rotation.x=Math.PI/2;
-const HP={idle:[[1.12,-.85,.25,0]],think:[[1.12,-.85,.25,0],[.62,-.36,1.02,-.5]],hide:[[.45,.74,1.3,-.25]],win:[[1.55,.95,.2,.2]],lose:[[1.12,1.28,.55,.9]]};
-const cur=[-1,1].map(s=>new THREE.Vector4(s*1.1,-.8,.2,0));
-let W=0,H=0,pr=Math.min(devicePixelRatio||1,2),slow=0,last=0;
-function size(){W=box.clientWidth;H=box.clientHeight;if(!W||!H)return;R.setPixelRatio(pr);R.setSize(W,H,false);C.aspect=W/H;const need=Math.max(4.25,3.9/C.aspect);C.position.set(0,.35,need/2/Math.tan(13.5*Math.PI/180)+.6);C.lookAt(0,.14,0);C.updateProjectionMatrix()}
-new ResizeObserver(size).observe(box);size();
-function tick(n){requestAnimationFrame(tick);const t=n/1e3,dt=t-last;last=t;if(!W||document.hidden)return;
- if(dt>.045&&dt<.5){if(++slow>50&&pr>.7){pr*=.75;slow=0;if(pr<1)R.shadowMap.autoUpdate=false;size()}}else slow=Math.max(0,slow-1); // zayıf bilgisayarda çözünürlüğü düşür
- lx=mix(lx,tx,.09);ly=mix(ly,ty,.09);face(t);tex.needsUpdate=true;const a=calm?0:1,e=t-since,early=Math.exp(-e*1.6)*a;
- head.rotation.set(-ly*.24+(m=='lose'?.12:0),lx*.42+(m=='lose'?Math.sin(t*26)*.2*early:0),-lx*.05+(m=='think'?.1+Math.sin(t*1.7)*.03*a:m=='win'?Math.sin(t*9)*.11*a:0));
- bot.position.y=Math.sin(t*1.8)*.045*a+(m=='win'?Math.abs(Math.sin(t*6.5))*.2*a:0);bot.rotation.y=lx*.12+(m=='win'?Math.max(0,1-e/.8)**2*Math.PI*2*a:0);body.rotation.z=Math.sin(t*1.8)*.03*a;ant.rotation.z=Math.sin(t*3.1)*.07*a+(m=='lose'?Math.sin(t*22)*.5*early:0);
- lamp.material.emissiveIntensity=m=='think'?1+Math.sin(t*9)*.9:1.5;ring.material.emissive.setRGB(...v.c.map(c=>(c/255)**2.2));
- hands.forEach((h,i)=>{const s=i?1:-1,q=HP[m][Math.min(i,HP[m].length-1)],w=m=='win'?Math.sin(t*11+i*2)*.13*a:Math.sin(t*1.8+i)*.05*a;cur[i].lerp(new THREE.Vector4(s*q[0],q[1]+w,q[2],s*q[3]),.13);h.position.set(cur[i].x,cur[i].y,cur[i].z);h.rotation.z=cur[i].w+(m=='win'?w*2:0)});
- R.render(S,C)}
-requestAnimationFrame(tick);return api})();
+
+const slot = document.getElementById('bot');
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const phone = matchMedia('(pointer:coarse)').matches;
+const mix = (a, b, k) => a + (b - a) * k;
+
+// ---- Yüz: 2B tuvale çizilir, kavisli cama yansır ----
+// h, h2: göz boyları; arc: gülen göz; tilt: kaş eğimi; smile: ağız kavisi; open: ağız açıklığı
+const MOODS = {
+  idle: { h: 112, h2: 112, arc: 0, tilt: 0, smile: 26, open: 0, c: [110, 225, 255] },
+  think: { h: 44, h2: 86, arc: 0, tilt: -0.1, smile: 0, open: 0, c: [255, 214, 60] },
+  hide: { h: 12, h2: 12, arc: 0, tilt: 0, smile: 30, open: 0, c: [110, 225, 255] },
+  win: { h: 100, h2: 100, arc: 1, tilt: 0, smile: 46, open: 1, c: [120, 255, 190] },
+  lose: { h: 128, h2: 128, arc: 0, tilt: 0.3, smile: -34, open: 0, c: [255, 120, 165] },
+  angry: { h: 70, h2: 70, arc: 0, tilt: -0.34, smile: -14, open: 0, c: [255, 90, 90] },
+};
+const HANDS = {
+  idle: [[1.12, -0.85, 0.25, 0]], think: [[1.12, -0.85, 0.25, 0], [0.62, -0.36, 1.02, -0.5]],
+  hide: [[0.45, 0.74, 1.3, -0.25]], win: [[1.55, 0.95, 0.2, 0.2]], lose: [[1.12, 1.28, 0.55, 0.9]], angry: [[1.3, -0.3, 0.7, 0.3]],
+};
+const SKINS = ['#0f3cff', '#0a9d8f', '#7a35ff', '#d81e6a', '#2a2540']; // sürüm yükseldikçe gövde rengi değişir
+
+let mood = 'idle', since = 0, lx = 0, ly = 0, tx = 0, ty = 0, talking = 0;
+const face = structuredClone(MOODS.idle), F = document.createElement('canvas');
+F.width = 640;
+F.height = 440;
+const g = F.getContext('2d');
+
+function drawFace(t) {
+  const p = MOODS[mood];
+  for (const k in p) face[k] = k === 'c' ? face.c.map((a, i) => mix(a, p.c[i], 0.14)) : mix(face[k], p[k], 0.18);
+  const color = `rgb(${face.c.map(Math.round)})`, blink = t % 4.1 < 0.13 ? 0.08 : 1;
+  g.shadowBlur = 0;
+  g.fillStyle = '#070b26';
+  g.fillRect(0, 0, 640, 440);
+  g.fillStyle = g.strokeStyle = g.shadowColor = color;
+  g.shadowBlur = phone ? 0 : 34;
+  g.lineCap = 'round';
+  for (const s of [-1, 1]) {
+    g.save();
+    g.translate(320 + s * 116 + lx * 40, 170 - ly * 26);
+    g.rotate(s * face.tilt);
+    const h = (s < 0 ? face.h : face.h2) * blink;
+    if (face.arc > 0.5) {
+      g.lineWidth = 28;
+      g.beginPath();
+      g.arc(0, 30, 46, Math.PI * 1.08, Math.PI * 1.92);
+      g.stroke();
+    } else {
+      g.beginPath();
+      g.roundRect(-40, -h / 2, 80, h, Math.min(38, h / 2));
+      g.fill();
+      if (h > 60) {
+        g.shadowBlur = 0;
+        g.fillStyle = '#ffffffd9';
+        g.beginPath();
+        g.ellipse(14, -h * 0.24, 12, 14, 0, 0, 7);
+        g.fill();
+      }
+    }
+    g.restore();
+  }
+  g.save();
+  g.translate(320 + lx * 30, 316 - ly * 18);
+  const say = talking > t ? Math.abs(Math.sin(t * 17)) * 30 : 0;
+  g.lineWidth = 17;
+  g.beginPath();
+  if (face.open > 0.4 || say > 6) {
+    const w = face.open > 0.4 ? 78 : 44, d = face.open > 0.4 ? 62 + say * 0.5 : say + 8;
+    g.moveTo(-w, -12);
+    g.quadraticCurveTo(0, d * 1.7, w, -12);
+    g.closePath();
+    g.fill();
+  } else {
+    g.moveTo(-58, -face.smile / 2);
+    g.quadraticCurveTo(0, face.smile * 1.3, 58, -face.smile / 2);
+    g.stroke();
+  }
+  g.restore();
+  g.shadowBlur = 0;
+  if (mood === 'think') for (let i = 0; i < 3; i++) {
+    g.globalAlpha = 0.3 + 0.7 * Math.max(0, Math.sin(t * 5 - i));
+    g.beginPath();
+    g.arc(286 + i * 34, 390, 8, 0, 7);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+let skin = 0;
+export const BOT = {
+  mood(m) { if (m !== mood) { mood = m; since = performance.now() / 1000; } },
+  look(x, y) { tx = x; ty = y; },
+  talk() { talking = performance.now() / 1000 + 0.9; },
+  skin(i) { skin = i % SKINS.length; },
+  /** Robotun yüzünün ekrandaki yeri (sis efekti için) */
+  spot() { const r = slot.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * 0.38, Math.min(r.width, r.height)]; },
+};
+
+let R = null;
+try { R = new THREE.WebGLRenderer({ canvas: document.getElementById('scene'), antialias: true, alpha: true, powerPreference: 'low-power' }); } catch { /* WebGL yok */ }
+if (R) scene();
+else { // 3B desteklenmiyorsa yalnızca yüz gösterilir
+  F.style.cssText = 'width:100%;height:100%;object-fit:contain';
+  slot.append(F);
+  (function flat(n) {
+    requestAnimationFrame(flat);
+    lx = mix(lx, tx, 0.1);
+    ly = mix(ly, ty, 0.1);
+    if (!document.hidden) drawFace(n / 1000);
+  })(0);
+}
+
+function scene() {
+  R.toneMapping = THREE.ACESFilmicToneMapping;
+  R.toneMappingExposure = 1.12;
+  R.shadowMap.enabled = !phone;
+  R.shadowMap.type = THREE.PCFSoftShadowMap;
+  const S = new THREE.Scene(), D = 12, FOV = 27, C = new THREE.PerspectiveCamera(FOV, 1, 0.1, 60);
+  C.position.set(0, 0, D);
+
+  // Stüdyo yansımaları: ışık panelleri olan küçük bir oda
+  const room = new THREE.Scene();
+  const panel = (color, power, x, y, z, w, h) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
+    m.position.set(x, y, z);
+    m.lookAt(0, 0, 0);
+    room.add(m);
+  };
+  room.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 16), new THREE.MeshBasicMaterial({ color: '#8fb0ee', side: THREE.BackSide })));
+  panel('#fff', 9, -6, 7, 6, 5, 4); panel('#fff', 6, 8, 3, 4, 1.6, 8); panel('#d8f0ff', 4, 0, 10, -2, 9, 5); panel('#ff5f9e', 3, -8, -3, 3, 5, 8);
+  S.environment = new THREE.PMREMGenerator(R).fromScene(room, 0.03).texture;
+
+  const all = new THREE.Group(), key = new THREE.DirectionalLight('#fff', 2.4), rim = new THREE.DirectionalLight('#ff6fb4', 2.4);
+  S.add(all, key, rim, key.target, rim.target);
+  if (!phone) {
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.radius = 7;
+    key.shadow.bias = -0.0006;
+    key.shadow.normalBias = 0.03;
+    Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3.4, bottom: -3 });
+  }
+
+  // Yumuşak köşeli kutu (süperelipsoid)
+  function soft(x, y, z, n = 4) {
+    const q = new THREE.SphereGeometry(1, phone ? 44 : 72, phone ? 30 : 48);
+    q.rotateY(-Math.PI / 2);
+    const pos = q.attributes.position, nor = q.attributes.normal, uv = q.attributes.uv, size = [x, y, z];
+    for (let i = 0; i < pos.count; i++) {
+      let p = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+      const r = p.reduce((s, k) => s + Math.abs(k) ** n, 0) ** (-1 / n);
+      p = p.map(k => k * r);
+      const d = p.map((k, j) => (Math.sign(k) * Math.abs(k) ** (n - 1)) / size[j]), l = Math.hypot(...d);
+      pos.setXYZ(i, p[0] * x, p[1] * y, p[2] * z);
+      nor.setXYZ(i, d[0] / l, d[1] / l, d[2] / l);
+      uv.setXY(i, (p[0] + 1) / 2, (p[1] + 1) / 2);
+    }
+    return q;
+  }
+  const shiny = (color, o) => (phone ? new THREE.MeshStandardMaterial({ color, roughness: 0.28, ...o })
+    : new THREE.MeshPhysicalMaterial({ color, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.08, ...o }));
+  const shell = shiny(SKINS[0]), white = shiny('#ffffff', { roughness: 0.42 }), gold = shiny('#ffc400');
+  const metal = new THREE.MeshStandardMaterial({ color: '#e9e2d8', metalness: 1, roughness: 0.22 });
+  const add = (parent, geo, mat, x = 0, y = 0, z = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  };
+  const tube = (r1, r2, h, n = 48) => new THREE.CylinderGeometry(r1, r2, h, n);
+
+  const bot = new THREE.Group(), head = new THREE.Group(), body = new THREE.Group();
+  all.add(bot);
+  bot.add(head, body);
+  head.position.y = 0.62;
+  add(head, soft(1.28, 0.94, 0.86), shell);
+  add(head, soft(1.1, 0.77, 0.3, 5), white, 0, 0, 0.68);
+  const tex = new THREE.CanvasTexture(F);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  add(head, soft(1, 0.67, 0.26, 5), shiny('#04061a', { roughness: 0.2, envMapIntensity: 0.55, emissive: '#fff', emissiveMap: tex, emissiveIntensity: 1.05 }), 0, 0, 0.8).castShadow = false;
+  for (const s of [-1, 1]) {
+    const side = (r, h) => tube(r, r, h).rotateZ(Math.PI / 2);
+    add(head, side(0.36, 0.2), white, s * 1.32);
+    add(head, new THREE.TorusGeometry(0.33, 0.085, 20, 48), gold, s * 1.42).rotation.y = Math.PI / 2;
+    add(head, side(0.2, 0.1), metal, s * 1.42);
+  }
+  add(head, tube(0.16, 0.22, 0.12, 32), white, 0, 0.96);
+  const antenna = new THREE.Group();
+  antenna.position.y = 1;
+  head.add(antenna);
+  add(antenna, tube(0.03, 0.03, 0.36, 16), metal, 0, 0.18);
+  const lamp = add(antenna, new THREE.SphereGeometry(0.12, 32, 24), new THREE.MeshStandardMaterial({ color: '#ff4f9a', emissive: '#ff2f8a', emissiveIntensity: 1.6, roughness: 0.3 }), 0, 0.42);
+  body.position.y = -0.84;
+  add(body, tube(0.2, 0.24, 0.3, 32), metal, 0, 0.48);
+  add(body, soft(0.64, 0.46, 0.48, 2.8), shell);
+  add(body, soft(0.4, 0.27, 0.12, 3), white, 0, 0.02, 0.42);
+  add(body, new THREE.SphereGeometry(0.09, 24, 16), lamp.material, 0, 0.03, 0.54);
+  const hands = [-1, 1].map(s => {
+    const h = new THREE.Group();
+    bot.add(h);
+    add(h, soft(0.2, 0.23, 0.2, 2.6), white);
+    add(h, soft(0.075, 0.13, 0.08, 2.2), white, -s * 0.19, 0.06, 0.04).rotation.z = s * 0.7;
+    add(h, new THREE.TorusGeometry(0.13, 0.05, 16, 36), gold, 0, -0.22).rotation.x = Math.PI / 2;
+    return h;
+  });
+  const podium = new THREE.Group();
+  all.add(podium);
+  podium.position.y = -1.62;
+  podium.rotation.x = 0.1;
+  add(podium, tube(1.35, 1.42, 0.2, 72), white);
+  const ring = add(podium, new THREE.TorusGeometry(1.37, 0.04, 14, 90), new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#ffb52e', emissiveIntensity: 2 }), 0, -0.02);
+  ring.rotation.x = Math.PI / 2;
+
+  // Uçan eşyalar: insan tarafında kalemler, robot tarafında çipler ve dişliler
+  const floaters = [];
+  const float = (group, u, v, z, s) => { S.add(group); floaters.push({ group, u, v, z, s, a: Math.random() * 6 }); };
+  const pencil = color => {
+    const p = new THREE.Group();
+    add(p, tube(0.16, 0.16, 1.2, 6), shiny(color));
+    add(p, tube(0.16, 0.02, 0.36, 6), shiny('#ffe2b8'), 0, -0.78);
+    add(p, tube(0.05, 0.01, 0.1, 6), shiny('#17103a'), 0, -0.93);
+    add(p, tube(0.17, 0.17, 0.14, 24), metal, 0, 0.66);
+    add(p, tube(0.16, 0.16, 0.2, 24), shiny('#ff8ab4'), 0, 0.82);
+    return p;
+  };
+  const chip = () => {
+    const c = new THREE.Group();
+    add(c, soft(0.42, 0.42, 0.1, 8), shiny('#17204f'));
+    add(c, soft(0.2, 0.2, 0.12, 8), gold);
+    for (let i = 0; i < 12; i++) {
+      const a = Math.floor(i / 3), k = ((i % 3) - 1) * 0.22, far = 0.48;
+      add(c, new THREE.BoxGeometry(a % 2 ? 0.14 : 0.07, a % 2 ? 0.07 : 0.14, 0.05), metal, a % 2 ? (a - 2) * far : k, a % 2 ? k : (a - 1) * far);
+    }
+    return c;
+  };
+  const gear = () => {
+    const w = new THREE.Group(), m = shiny('#7fd8ff');
+    add(w, new THREE.TorusGeometry(0.34, 0.12, 16, 40), m);
+    for (let i = 0; i < 8; i++) add(w, new THREE.BoxGeometry(0.17, 0.17, 0.18), m, 0.5 * Math.cos((i * Math.PI) / 4), 0.5 * Math.sin((i * Math.PI) / 4)).rotation.z = (i * Math.PI) / 4;
+    return w;
+  };
+  float(pencil('#ffd42e'), 0.05, 0.3, -2, 1); float(pencil('#2fe3a1'), 0.1, 0.86, -4, 1.1); float(pencil('#ff5c8a'), 0.42, 0.06, -5, 1);
+  float(chip(), 0.95, 0.22, -2, 0.9); float(gear(), 0.93, 0.78, -3, 0.95); float(chip(), 0.64, 0.93, -5, 1); float(gear(), 0.7, 0.05, -6, 1);
+
+  let W = 0, H = 0, ratio = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2), slow = 0, last = 0, odd = false;
+  const viewH = 2 * D * Math.tan((FOV / 2) * (Math.PI / 180)), place = new THREE.Vector3(2, 0, 1);
+  function resize() {
+    W = innerWidth;
+    H = innerHeight;
+    R.setPixelRatio(ratio);
+    R.setSize(W, H, false);
+    C.aspect = W / H;
+    C.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize);
+  resize();
+  const hand = [-1, 1].map(s => new THREE.Vector4(s * 1.1, -0.8, 0.2, 0)), want = new THREE.Vector4(), tint = new THREE.Color();
+  let first = true;
+
+  function tick(n) {
+    requestAnimationFrame(tick);
+    odd = !odd;
+    if (document.hidden || (phone && odd)) return; // telefonda saniyede 30 kare: pil ve ısınma
+    const t = n / 1000, dt = t - last, a = calm ? 0 : 1;
+    last = t;
+    if (dt > 0.05 && dt < 0.5) { if (++slow > 45 && ratio > 0.6) { ratio *= 0.75; slow = 0; resize(); } } else slow = Math.max(0, slow - 1);
+
+    const r = slot.getBoundingClientRect(), viewW = viewH * C.aspect, shown = r.height > 40;
+    const s = shown ? Math.min(((r.height / H) * viewH) / 4.3, ((r.width / W) * viewW) / 3.5) : 0.001;
+    want.set(((r.left + r.width / 2) / W - 0.5) * viewW, (0.5 - (r.top + r.height / 2) / H) * viewH - 0.2 * s, s, 0);
+    const k = first ? 1 : 0.12;
+    first = false;
+    place.set(mix(place.x, want.x, k), mix(place.y, want.y, k), mix(place.z, want.z, k));
+    all.position.set(place.x, place.y, 0);
+    all.scale.setScalar(place.z);
+    key.target.position.copy(all.position);
+    rim.target.position.copy(all.position);
+    key.position.set(place.x - 3.5, place.y + 6, 5);
+    rim.position.set(place.x - 4, place.y + 1, -4);
+
+    lx = mix(lx, tx, 0.09);
+    ly = mix(ly, ty, 0.09);
+    drawFace(t);
+    tex.needsUpdate = true;
+    shell.color.lerp(tint.set(SKINS[skin]), 0.05);
+    const e = t - since, shake = Math.exp(-e * 1.6) * a, m = mood;
+    head.rotation.set(-ly * 0.24 + (m === 'lose' ? 0.12 : 0), lx * 0.42 - place.x * 0.04 + (m === 'lose' ? Math.sin(t * 26) * 0.2 * shake : 0),
+      -lx * 0.05 + (m === 'think' ? 0.1 + Math.sin(t * 1.7) * 0.03 * a : m === 'win' ? Math.sin(t * 9) * 0.11 * a : 0));
+    bot.position.y = Math.sin(t * 1.8) * 0.045 * a + (m === 'win' ? Math.abs(Math.sin(t * 6.5)) * 0.2 * a : 0);
+    bot.rotation.y = lx * 0.12 + (m === 'win' ? Math.max(0, 1 - e / 0.8) ** 2 * Math.PI * 2 * a : 0);
+    body.rotation.z = Math.sin(t * 1.8) * 0.03 * a;
+    antenna.rotation.z = Math.sin(t * 3.1) * 0.07 * a + (m === 'lose' ? Math.sin(t * 22) * 0.5 * shake : 0);
+    lamp.material.emissiveIntensity = m === 'think' ? 1 + Math.sin(t * 9) * 0.9 : 1.5;
+    ring.material.emissive.setRGB(...face.c.map(c => (c / 255) ** 2.2));
+    hands.forEach((h, i) => {
+      const side = i ? 1 : -1, p = HANDS[m][Math.min(i, HANDS[m].length - 1)], wave = (m === 'win' ? Math.sin(t * 11 + i * 2) * 0.13 : Math.sin(t * 1.8 + i) * 0.05) * a;
+      hand[i].lerp(want.set(side * p[0], p[1] + wave, p[2], side * p[3]), 0.13);
+      h.position.set(hand[i].x, hand[i].y, hand[i].z);
+      h.rotation.z = hand[i].w + (m === 'win' ? wave * 2 : 0);
+    });
+    for (const f of floaters) {
+      const depth = (D - f.z) / D;
+      f.group.position.set((f.u - 0.5) * viewW * depth, (0.5 - f.v) * viewH * depth + Math.sin(t * 0.8 + f.a) * 0.2 * a, f.z);
+      f.group.rotation.set(Math.sin(t * 0.4 + f.a) * 0.5 * a, t * 0.35 * a + f.a, Math.sin(t * 0.3 + f.a) * 0.6);
+      f.group.scale.setScalar(f.s * Math.min(1, viewW / 6));
+    }
+    R.render(S, C);
+  }
+  requestAnimationFrame(tick);
+}

@@ -1,0 +1,14 @@
+# render.com: New > Blueprint > bu repoyu seç
+services:
+  - type: web
+    name: cizbot
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node server/index.js
+    healthCheckPath: /saglik
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: TRUST_PROXY
+        value: 1

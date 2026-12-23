@@ -1,15 +1,17 @@
 // Aklındakini çiz: oyun bir kelime önerir ya da oyuncu kendi aklındakini çizer; robot sorar ve tahmin eder.
-import { app, go, later } from '../app.js';
-import { $, LEVELS, TUNE, beep, brain, cards, dialog, rule, say, sinceSaid, tally } from '../ui.js';
+import { go, later } from '../app.js';
+import { $, LEVELS, brain, cards, dealCards, dialog, race, rule, say, sinceSaid, stamp } from '../ui.js';
+import { TUNE, beep } from '../audio.js';
+import { badge, beat, earn } from '../progress.js';
 import { paper, toGallery, wipe } from '../paper.js';
 import { FX } from '../effects.js';
 import { BOT } from '../robot.js';
-import { guess, inkLength, words } from '../brain.js';
+import { blurt, guess, inkLength, result, words } from '../brain.js';
+import { DULL } from '../core/words.js';
 import { asQuestion, pick, save, store } from '../store.js';
 
 const TRIES = 4;
 const CLUES = [['h', 'Bir hayvan mı?'], ['y', 'Yenir mi, içilir mi?'], ['t', 'Bir taşıt mı?']];
-const DULL = new Set(['Tablo', 'Dikiş', 'Hokey diski', 'Yoga', 'Hız treni', 'Tavan vantilatörü', 'Çin Seddi', 'Priz']); // önerilmeyecekler
 let g; // turun durumu
 
 function offer() {
@@ -19,6 +21,7 @@ function offer() {
   rule('Ne çizeceksin?');
   say(pick(['Önerimi beğenmezsen değiştir ya da aklından bir şey tut.', 'Seçim senin. Ben bakmıyorum!']), 'hide');
   cards([`${words[g.word].ad} çiz`, 'Başka kelime öner', 'Kendi aklımdakini çizeceğim'], 'wide');
+  dealCards();
 }
 
 function drawing(own) {
@@ -69,19 +72,26 @@ function over(robotWon) {
   rule('');
   if (robotWon) {
     save.bots++;
+    stamp('ÇİZBOT!', 'bot', 1700);
+    earn(4);
     say(`${words[g.guess].ad}! Aklını okudum.`, 'win');
     beep(...TUNE.win);
   } else {
     save.humans++;
+    stamp('İNSAN!', 'human', 1700);
+    beat();
+    badge('kapali');
+    earn(15);
     toGallery(g.word === null ? 'Çizbot bilemedi' : words[g.word].ad);
     say('Pes ediyorum! Bilemedim.', 'lose');
     beep(...TUNE.lose);
     FX.party();
   }
+  result(robotWon);
   store();
-  tally();
+  race(save.humans, save.bots);
   later(2200, () => dialog(robotWon ? 'Çizbot bildi!' : 'Robotu yendin!',
-    robotWon ? `${words[g.guess].ad}, ${g.tries + 1}. tahminde. Daha zor bir şey çizebilir misin?` : `${TRIES} tahminde bilemedi. Çizimin aşağıdaki müzeye eklendi.`,
+    robotWon ? `${words[g.guess].ad}, ${g.tries + 1}. tahminde. Daha zor bir şey çizebilir misin?` : `${TRIES} tahminde bilemedi. Çizimin koleksiyonuna eklendi.`,
     'Bir daha çiz', () => go(mind), true));
 }
 
@@ -90,6 +100,7 @@ export const mind = {
   enter(own = false) {
     g = { word: null, no: new Set(), tries: 0, clue: 0, only: '', not: '' };
     wipe();
+    race(save.humans, save.bots);
     own ? drawing(true) : offer();
   },
   canDraw: () => g.phase === 'draw',
@@ -116,7 +127,8 @@ export const mind = {
     const focus = Math.min(1, (now - g.t0) / (LEVELS[save.level].mind * (g.tries ? 0.6 : 1)));
     const list = guess(ids, focus, now);
     brain(list.slice(0, 4).map(([i, p]) => [words[i].ad, p]));
-    if (focus === 1) propose(list[0][0]);
+    // Emin değilse ağzından ikinci, üçüncü tahmini kaçabilir; son hakkında dikkatlidir
+    if (focus === 1) propose(blurt(list, g.tries === TRIES - 1 ? 0.3 : LEVELS[save.level].wobble));
     else if (sinceSaid() > 1700) say(pick(['Hmm...', 'Dur, söyleme!', 'Bir saniye...', 'Çok ilginç bir çizim.', 'Beynim ısınıyor...']));
   },
 };

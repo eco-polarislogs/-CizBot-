@@ -1,15 +1,26 @@
-# Çizbot
+# Çizbot: İnsan mı, yapay zekâ mı?
 
-Çizimini tahmin eden bir robotla oynanan, tarayıcıda çalışan çizim oyunu. Robotun yapay zekâ modeli bu proje için sıfırdan eğitildi ve oyunun içinde çalışır; hiçbir çizim internete gönderilmez.
+![Çizbot](magaza/one-cikan-1024x500.png)
+
+İnsanlıkla yapay zekânın çizim kapışması. Çizbot'un beyni bu proje için sıfırdan eğitildi ve oyunun içinde, telefonda bile internetsiz çalışır. Ekranı bölen çizgi, hangi taraf öndeyse karşıya doğru kayar.
 
 ## Oyun modları
 
 | Mod | Nasıl oynanır? |
 | --- | --- |
-| **Aklındakini çiz** | Oyunun önerdiği kelimeyi çiz, beğenmezsen değiştir ya da kendi aklındakini çiz. Çizbot ipucu ister ve 4 hakta tahmin eder. |
-| **Çizbot çiziyor** | Robot 61 resimden 8'ini çizer: ters, dönen, silinen ya da karanlıkta. Ne kadar erken bilirsen o kadar çok puan. |
-| **Aynı bilgisayarda** | Biri mouse ile çizer, arkadaşı ve robot aynı 8 karttan tahmin eder. |
-| **Ayrı cihazlarda** | 2-8 kişi aynı Wi-Fi'de oda koduyla buluşur. Sırayla çizilir, robot da yarışır. |
+| **Kapışma** | İnsan ve robot aynı çizimi aynı anda izler, önce bilen kazanır. 3 can, 5 çizimde bir güçlenen robot |
+| **Aklındakini çiz** | Önerilen kelimeyi ya da aklındakini çiz. Çizbot ipucu ister, 4 hakta tahmin eder |
+| **Çizbot çiziyor** | 61 resim: ters, dönen, silinen ya da karanlıkta. Erken bilen çok puan alır |
+| **Yan yana düello** | Tek cihazda iki kişi. Biri çizer, arkadaşı ve robot aynı kartlardan tahmin eder |
+| **Online oda** | 2-8 cihaz, 4 haneli kod. Robot da yarışır, kartları karıştırır; çizen ona sis bombası atabilir |
+| **Sergi ekranı** | Büyük ekranda QR, canlı insan - yapay zekâ skoru, günün en iyileri |
+
+## Kullanılan teknolojiler
+
+- **Sunucu:** Node.js, Express, Socket.IO
+- **Oyun:** JavaScript, three.js, Web Audio, HTML, CSS
+- **Yapay zekâ:** Python, PyTorch; tahmin kodu saf JavaScript
+- **Mobil:** PWA ve Capacitor (Android)
 
 ## Çalıştırma
 
@@ -20,33 +31,33 @@ npm install
 npm start
 ```
 
-Windows'ta `BASLAT.bat` dosyasına çift tıklamak da yeterli. İlk kurulum internet ister, sonrasında oyun internetsiz çalışır.
+Windows'ta `BASLAT.bat` oyunu kendi penceresinde, tam ekran açar. `SERGI-EKRANI.bat` büyük ekran görünümünü açar. Telefonlar ekrandaki QR ile katılır; aynı Wi-Fi'de olmaları gerekir. Bağlanamıyorsan okul ağı cihazları birbirinden ayırıyor olabilir: hotspot kullan ya da oyunu [canlıya al](docs/YAYIN.md).
 
-### Ayrı cihazlarda oynamak
+## Belgeler
 
-1. Oyunu tek bir bilgisayarda başlat. Windows Güvenlik Duvarı sorarsa **özel ağlarda** izin ver.
-2. "Ayrı cihazlarda" moduna gir ve oda aç.
-3. Diğerleri aynı Wi-Fi'ye bağlanıp ekrandaki adresi yazsın ya da QR kodu okutsun.
-
-Bağlanamıyorsan ağ, cihazların birbirini görmesini engelliyor olabilir (okul ağlarında sık görülür). Bir telefonun hotspot'una bağlanıp tekrar dene.
+- [Sorun ve çözüm dosyası](docs/SORUN-COZUM.md): hileler, riskler, alınan önlemler, sergi kontrol listesi
+- [Canlıya alma ve Google Play](docs/YAYIN.md)
 
 ## Proje yapısı
 
 ```
 server/
-  index.js        HTTP + Socket.IO sunucusu, oda kodları, mesaj sınırı
+  index.js        HTTP + Socket.IO, bağlantı ve mesaj sınırları, yeniden bağlanma
   room.js         Oda kuralları ve robot oyuncu (zamanlayıcısız, test edilebilir)
-public/
-  js/core/net.js  Sinir ağı ve çizimi resme çevirme; tarayıcı ve sunucu ortak kullanır
-  js/modes/       Her oyun modu ayrı dosyada
-  js/robot.js     3B robot (three.js)
-  js/drawings.js  Robotun çizdiği resimler
-  model/          Eğitilmiş model
-training/         Veri hazırlama, eğitim ve dışa aktarma
-test/             Oda kuralları ve gerçek bağlantı testleri
+  world.js        İnsanlık - Çizbot ortak skoru, sahte skor denetimi
+  names.js        Takma ad filtresi
+public/js/
+  core/           Sinir ağı; tarayıcı ve sunucu ortak kullanır
+  modes/          Her oyun modu ayrı dosyada
+  robot.js        3B sahne
+  audio.js        Çalışırken üretilen müzik ve efektler
+  progress.js     Seviye, kalemler, rozetler
+mobil/            Android paketi
+training/         Veri hazırlama, eğitim, dışa aktarma
+test/             Kural, hile ve gerçek bağlantı testleri
 ```
 
-Online modda kuralların hepsi sunucudadır. Gizli kelime, tahmin eden oyuncuların cihazına hiç gönderilmez; robot da sunucuda düşünür.
+Online modda kuralların hepsi sunucudadır. Gizli kelime, tahmin eden oyuncuların cihazına hiç gönderilmez.
 
 ```bash
 npm test
@@ -57,7 +68,7 @@ npm test
 28x28 piksellik çizimlerde 332 nesneyi ayıran küçük bir evrişimli sinir ağı (6 evrişim, 2 yoğun katman). Eğitimde hiç görmediği çizimlerdeki doğruluğu:
 
 - İlk tahminde: **%53**
-- İlk 4 tahminde: **%75**
+- İlk 4 tahminde: **%76**
 
 Yeniden eğitmek için (Python 3.10+):
 
@@ -66,7 +77,9 @@ cd training
 pip install -r requirements.txt
 python prepare.py        # kelime başına 100 çizim
 python train.py
+python train.py 34 devam  # üstüne eğitim
 python export.py
+python doodles.py        # Kapışma'nın nokta çizimleri
 ```
 
 `python prepare.py --google --count 2000` asıl veri setinden daha çok çizim indirir. Eğitim uzar ama model daha iyi olur.
@@ -74,6 +87,6 @@ python export.py
 ## Teşekkür ve lisanslar
 
 - Eğitim verisi: [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset), Google, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [quickdraw.js](https://github.com/wagenaartje/quickdraw.js) paketinden alındı, ortalanıp yeniden işlendi.
-- [three.js](https://threejs.org) (MIT), [Socket.IO](https://socket.io) (MIT), [Express](https://expressjs.com) (MIT), [Baloo 2](https://fonts.google.com/specimen/Baloo+2) (SIL OFL 1.1)
+- [three.js](https://threejs.org) (MIT), [Socket.IO](https://socket.io) (MIT), [Express](https://expressjs.com) (MIT), [Capacitor](https://capacitorjs.com) (MIT), [Baloo 2](https://fonts.google.com/specimen/Baloo+2) ve [Titan One](https://fonts.google.com/specimen/Titan+One) türevi başlık yazı tipi (SIL OFL 1.1)
 
 Kod MIT lisanslıdır.

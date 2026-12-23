@@ -1,9 +1,14 @@
 node_modules/
+data/
+mobil/www/
+mobil/android/
 training/raw/
 training/data.npy
 training/model.pt
 __pycache__/
 *.log
+*.jks
+*.keystore
 .env
 .DS_Store
 Thumbs.db

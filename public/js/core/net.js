@@ -72,24 +72,23 @@ function dense(x, { o: O, w, b, relu }) {
   return y;
 }
 
-/** model.json içeriğinden ağı kurar. Dönen nesne: { words, tags, classify(strokes) } */
+/** model.json içeriğinden ağı kurar. Dönen nesne: { words, run(resim), classify(çizgiler) } */
 export function createNet(model) {
   const text = atob(model.weights), bytes = new Int8Array(text.length);
   for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
   const unpack = ({ at, n, scale }) => Float32Array.from(bytes.subarray(at, at + n), v => v * scale);
   const layers = model.layers.map(l => (l.type === 'pool' ? l : { ...l, w: unpack(l.w), b: unpack(l.b) }));
-  return {
-    words: model.words, // her biri { ad, tur }
-    classify(strokes) {
-      let x = rasterize(strokes), size = SIZE, ch = 1;
-      for (const l of layers) {
-        if (l.type === 'conv') { x = conv(x, size, l); ch = l.o; }
-        else if (l.type === 'pool') { x = pool(x, size, ch); size >>= 1; }
-        else x = dense(x, l);
-      }
-      return x;
-    },
+  const run = img => {
+    let x = img, size = SIZE, ch = 1;
+    for (const l of layers) {
+      if (l.type === 'conv') { x = conv(x, size, l); ch = l.o; }
+      else if (l.type === 'pool') { x = pool(x, size, ch); size >>= 1; }
+      else x = dense(x, l);
+    }
+    return x;
   };
+  // words: her biri { ad, tur }. run: 28x28 resim, classify: çizgiler
+  return { words: model.words, run, classify: strokes => run(rasterize(strokes)) };
 }
 
 /**
