@@ -60,6 +60,7 @@ Kalan risk: Kapışma tek kişilikte cihazda çalışır. Kod bilen biri, insan�
 | E4 | Tek kişi sıkılır | Kapışma: 5 çizimde bir robot sürüm atlar, hızlanır, renk değiştirir | `clash.js` | Çözüldü |
 | E5 | Tekrar oynamak için sebep yok | Seviye, 7 kalem, 8 rozet, rekor, günün en iyileri | `progress.js` | Çözüldü |
 | E8 | Online odada robot hiç bilemiyor, oyun tatsızlaşıyor | Robot eskiden 8 saniye bakmıyor, 14 saniye bulanık görüyordu; arkadaş bilince tur da bitiyordu. Artık ilk çizgiden 3 saniye sonra bakıyor, eminliği canlı görünüyor ve herkes bilince bir "son şans" alıyor. Gerçek insan çizimleriyle yapılan 120 turluk denemede (Orta) robot %43 önce bildi, %47 son şansta bildi, %11 bilemedi | `server/room.js` | Çözüldü |
+| E10 | Robot hep önce biliyor, arkadaş yetişemiyor | Robot karşısındakine uyum sağlar: önce bildikçe yavaşlar, geç kaldıkça hızlanır. Simülasyonda hızlı, normal ve yavaş oyuncuya karşı ikinci maçta önce bilme oranı %48-50 | `server/room.js` | Çözüldü |
 | E9 | Robotun tanımakta zorlandığı kelimeler çıkıyor | Ölçümde en zayıf 32 kelime çizim önerilerinden çıkarıldı | `words.js` | Çözüldü |
 | E7 | İlk kez gelen kuralı bilmez | Üç adımlık resimli anlatım ve robotun beklediği bir ısınma çizimi. Sergi bilgisayarında her yeni ziyaretçiye yeniden çıkar | `guide.js` | Çözüldü |
 | E6 | Zorluk ayarı tahminle yapılmış | Bilgisayar ölçümüyle kuruldu, gerçek oyuncuyla son ayar gerekli | `clash.js` | Sende: 5-10 kişiyle dene |

@@ -217,3 +217,21 @@ test('hiç çizmeyenin turu geçilir', () => {
   g.wait(RULES.noInkMs + 200);
   assert.equal(g.room.phase, 'reveal');
 });
+
+test('robot kazandıkça yavaşlar, kaybettikçe hızlanır', () => {
+  const g = setup();
+  toDraw(g);
+  g.mind.word = g.room.word;
+  g.room.draw('a', { p: line, new: true });
+  g.wait(40_000);
+  assert.equal(g.room.robot.done, true);
+  g.room.guess('b', g.room.cards.indexOf(g.room.word));
+  assert.equal(g.room.robot.form, RULES.robotStart + 1);
+  while (g.room.phase !== 'choose') g.wait(100);
+  g.room.choose('b', 0);
+  g.wait(RULES.readyMs);
+  g.room.draw('b', { p: line, new: true });
+  g.room.guess('a', g.room.cards.indexOf(g.room.word));
+  g.wait(RULES.lastMs);
+  assert.equal(g.room.robot.form, RULES.robotStart);
+});
