@@ -1,12 +1,12 @@
 // Aklındakini çiz: oyun bir kelime önerir ya da oyuncu kendi aklındakini çizer; robot sorar ve tahmin eder.
 import { go, later } from '../app.js';
 import { $, LEVELS, brain, cards, dealCards, dialog, race, rule, say, sinceSaid, stamp } from '../ui.js';
-import { TUNE, beep } from '../audio.js';
+import { TUNE, beep, buzz } from '../audio.js';
 import { badge, beat, earn } from '../progress.js';
 import { paper, toGallery, wipe } from '../paper.js';
 import { FX } from '../effects.js';
 import { BOT } from '../robot.js';
-import { blurt, guess, inkLength, result, words } from '../brain.js';
+import { blurt, guess, inkLength, looksLikeMe, result, words } from '../brain.js';
 import { DULL } from '../core/words.js';
 import { asQuestion, pick, save, store } from '../store.js';
 import { taunt } from '../taunts.js';
@@ -20,7 +20,7 @@ function offer() {
   $('done').hidden = $('clear').hidden = true;
   g.word = pick(words.map((_, i) => i).filter(i => i !== g.word && !DULL.has(words[i].ad)));
   rule('Ne çizeceksin?');
-  say(pick(['Önerimi beğenmezsen değiştir ya da aklından bir şey tut.', 'Seçim senin. Ben bakmıyorum!']), 'hide');
+  say(pick(['Önerimi beğenmezsen değiştir ya da aklından bir şey tut.', 'Seçim senin. Ben bakmıyorum!', 'İstersen beni çiz. Şey... öylesine dedim.']), 'hide');
   cards([`${words[g.word].ad} çiz`, 'Başka kelime öner', 'Kendi aklımdakini çizeceğim'], 'wide');
   dealCards();
 }
@@ -32,6 +32,40 @@ function drawing(own) {
   rule(own ? 'Aklındakini çiz' : `Kelimen: ${words[g.word].ad}`);
   cards(own ? [] : ['Vazgeçtim, kelimeyi değiştir'], 'wide');
   say(own ? 'Aklından bir şey tut, söyleme! Sadece çiz.' : 'Çiz bakalım. Kelimeyi görmedim, söz!', 'idle');
+}
+
+/** Çizilen kendisiyse anlar: çizilirken utanır, kalem durunca heyecanla sorar */
+function notice(now) {
+  if (g.notMe || g.blushed || paper.pen || g.saw === paper.rev || now - paper.lift < 450) return;
+  g.saw = paper.rev;
+  if (inkLength(paper.strokes) < 700 || looksLikeMe(paper.strokes) < 0.97) return;
+  g.blushed = true;
+  shy();
+}
+function shy() {
+  say(taunt('shy'), 'shy');
+  FX.hearts(BOT.spot(), 5);
+  beep(...TUNE.shy);
+}
+function isItMe() {
+  g.phase = 'me';
+  $('done').hidden = $('clear').hidden = true;
+  shy();
+  rule('Çizbot heyecanlandı');
+  cards(['Evet, seni çizdim!', 'Hayır, bu sen değilsin'], 'wide');
+}
+function loved() {
+  g.phase = 'over';
+  cards([]);
+  rule('');
+  say(taunt('loved'), 'love');
+  FX.hearts(BOT.spot(), 22);
+  beep(...TUNE.love);
+  buzz(40, 60, 40);
+  toGallery('Çizbot');
+  badge('portre');
+  earn(15);
+  later(4200, () => dialog('Çizbot sana bayıldı!', 'Kendi resmini tanıdı. Çizimin koleksiyonuna eklendi.', 'Bir daha çiz', () => go(mind), true));
 }
 
 function think() {
@@ -106,15 +140,24 @@ export const mind = {
     own ? drawing(true) : offer();
   },
   canDraw: () => g.phase === 'draw',
-  onClear: () => wipe(),
+  onClear() { wipe(); if (g.blushed) { g.blushed = false; BOT.mood('idle'); } },
   finish() {
     if (g.phase !== 'draw') return;
     paper.pen = null;
-    inkLength(paper.strokes) < 200 ? say('Bu kadarı çok az, biraz daha çiz.') : think();
+    if (inkLength(paper.strokes) < 200) return say('Bu kadarı çok az, biraz daha çiz.');
+    !g.notMe && looksLikeMe(paper.strokes) > 0.9 ? isItMe() : think();
   },
   choose(i) {
     if (g.phase === 'offer') { if (i === 1) offer(); else drawing(i === 2); }
     else if (g.phase === 'draw' && g.word !== null) { wipe(); offer(); }
+    else if (g.phase === 'me') {
+      if (!i) return loved();
+      g.notMe = true;
+      say(taunt('notme'), 'lose');
+      cards([]);
+      g.phase = 'wait';
+      later(1500, think);
+    }
     else if (g.phase === 'answer') { i ? wrong() : over(true); }
     else if (g.phase === 'clue') {
       const kind = CLUES[g.clue++][0];
@@ -123,6 +166,7 @@ export const mind = {
     }
   },
   frame(now) {
+    if (g.phase === 'draw') notice(now);
     if (g.phase !== 'think' || now - (g.last ?? 0) < 130) return;
     g.last = now;
     const ids = words.map((_, i) => i).filter(i => !g.no.has(i) && !g.not.includes(words[i].tur) && (!g.only || words[i].tur === g.only));

@@ -100,7 +100,7 @@ export const sfx = {
   snap: () => save.sound && ctx && tone(bus, 700, ctx.currentTime, 0.06, 'square', 0.1, 1200),
   level: () => beep(523, 659, 784, 1047, 1319),
 };
-export const TUNE = { win: [523, 659, 784], lose: [330, 262, 196], go: [440, 660], bad: [200, 140] };
+export const TUNE = { win: [523, 659, 784], lose: [330, 262, 196], go: [440, 660], bad: [200, 140], shy: [587, 784, 740, 988], love: [523, 659, 784, 1047, 988, 1319] };
 
 /** Telefonda titreşim */
 export function buzz(...ms) {

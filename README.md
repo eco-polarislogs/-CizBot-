@@ -32,7 +32,7 @@ Robotla çizim kapışması. Telefonda, bilgisayarda ve sergide.
 | | Mod | Nasıl oynanır? |
 | :-: | --- | --- |
 | ⚡ | **Kapışma** | Aynı çizimi robotla birlikte izle, ondan önce bil. 3 canın var, robot 5 çizimde bir güçlenir |
-| ✏️ | **Aklındakini çiz** | Önerilen kelimeyi ya da aklındakini çiz. Çizbot 4 hakta bilemezse insanlık kazanır |
+| ✏️ | **Aklındakini çiz** | Önerilen kelimeyi ya da aklındakini çiz. Çizbot 4 hakta bilemezse insanlık kazanır. Onu çizersen kendini tanır ve sevinir |
 | 👁️ | **Çizbot çiziyor** | Robotun 61 resminden çıkanı erken bil. Resimler ters, dönen ya da karanlıkta olabilir |
 | 🤝 | **Yan yana düello** | Tek cihazda iki kişi. Biri çizer, arkadaşı ve robot tahmin eder |
 | 📶 | **Online oda** | 2-8 cihaz, 4 haneli kod. Biri çizer, herkes 6 karttan robottan önce bilmeye çalışır. Çizen, robota sis bombası atabilir |
@@ -115,6 +115,7 @@ python prepare.py         # kelime başına 100 çizim
 python train.py
 python train.py 34 devam  # üstüne eğitim
 python export.py
+python self.py            # Çizbot kendini tanısın (export.py'den sonra)
 python doodles.py         # Kapışma'nın nokta çizimleri
 ```
 

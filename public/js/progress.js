@@ -20,6 +20,7 @@ const BADGES = [
   ['surum', 'Sürüm avcısı', 'Kapışma\'da Çizbot v4.0\'ı gör'],
   ['kapali', 'Kapalı kutu', 'Aklındakini 4 tahminde bildirme'],
   ['karanlik', 'Gece görüşü', 'Fener turunda doğru bil'],
+  ['portre', 'Çizbot\'un kalbi', 'Çizbot\'un resmini çiz'],
   ['takim', 'Takım oyuncusu', 'Online odada bir oyun bitir'],
 ];
 const need = level => 60 * (level - 1) ** 2;

@@ -2,7 +2,7 @@
 // Robot, #bot kutusunun olduğu yere yerleşir; kutu taşınınca robot da oraya kayar.
 import '../vendor/three.min.js';
 import { createCrash } from './crash.js';
-import { FX } from './effects.js';
+import { FX, heart } from './effects.js';
 const THREE = globalThis.THREE;
 
 const slot = document.getElementById('bot');
@@ -13,17 +13,20 @@ const mix = (a, b, k) => a + (b - a) * k;
 // ---- Yüz: 2B tuvale çizilir, kavisli cama yansır ----
 // h, h2: göz boyları; arc: gülen göz; tilt: kaş eğimi; smile: ağız kavisi; open: ağız açıklığı
 const MOODS = {
-  idle: { h: 112, h2: 112, arc: 0, tilt: 0, smile: 26, open: 0, c: [110, 225, 255] },
-  think: { h: 44, h2: 86, arc: 0, tilt: -0.1, smile: 0, open: 0, c: [255, 214, 60] },
-  hide: { h: 12, h2: 12, arc: 0, tilt: 0, smile: 30, open: 0, c: [110, 225, 255] },
-  win: { h: 100, h2: 100, arc: 1, tilt: 0, smile: 46, open: 1, c: [120, 255, 190] },
-  lose: { h: 128, h2: 128, arc: 0, tilt: 0.3, smile: -34, open: 0, c: [255, 120, 165] },
-  broken: { h: 60, h2: 60, arc: 0, tilt: 0, smile: -20, open: 0, c: [255, 80, 110] },
-  angry: { h: 70, h2: 70, arc: 0, tilt: -0.34, smile: -14, open: 0, c: [255, 90, 90] },
+  idle: { h: 112, h2: 112, arc: 0, tilt: 0, smile: 26, open: 0, blush: 0, c: [110, 225, 255] },
+  think: { h: 44, h2: 86, arc: 0, tilt: -0.1, smile: 0, open: 0, blush: 0, c: [255, 214, 60] },
+  hide: { h: 12, h2: 12, arc: 0, tilt: 0, smile: 30, open: 0, blush: 0, c: [110, 225, 255] },
+  win: { h: 100, h2: 100, arc: 1, tilt: 0, smile: 46, open: 1, blush: 0, c: [120, 255, 190] },
+  lose: { h: 128, h2: 128, arc: 0, tilt: 0.3, smile: -34, open: 0, blush: 0, c: [255, 120, 165] },
+  // biri onu çizince: önce utangaç ve umutlu, sonra kalp gözlü
+  shy: { h: 138, h2: 138, arc: 0, tilt: 0.12, smile: 34, open: 0, blush: 1, c: [130, 230, 255] },
+  love: { h: 110, h2: 110, arc: 0, tilt: 0, smile: 46, open: 1, blush: 1, c: [255, 150, 200] },
+  broken: { h: 60, h2: 60, arc: 0, tilt: 0, smile: -20, open: 0, blush: 0, c: [255, 80, 110] },
+  angry: { h: 70, h2: 70, arc: 0, tilt: -0.34, smile: -14, open: 0, blush: 0, c: [255, 90, 90] },
 };
 const HANDS = {
   idle: [[1.12, -0.85, 0.25, 0]], think: [[1.12, -0.85, 0.25, 0], [0.62, -0.36, 1.02, -0.5]],
-  hide: [[0.45, 0.74, 1.3, -0.25]], win: [[1.55, 0.95, 0.2, 0.2]], lose: [[1.12, 1.28, 0.55, 0.9]], broken: [[1.2, -1.05, 0.3, -0.4]], angry: [[1.3, -0.3, 0.7, 0.3]],
+  hide: [[0.45, 0.74, 1.3, -0.25]], win: [[1.55, 0.95, 0.2, 0.2]], lose: [[1.12, 1.28, 0.55, 0.9]], shy: [[0.62, -0.5, 1.05, -0.55]], love: [[1.45, 0.7, 0.45, 0.35]], broken: [[1.2, -1.05, 0.3, -0.4]], angry: [[1.3, -0.3, 0.7, 0.3]],
 };
 const SKINS = ['#0f3cff', '#0a9d8f', '#7a35ff', '#d81e6a', '#2a2540']; // sürüm yükseldikçe gövde rengi değişir
 
@@ -49,7 +52,10 @@ function drawFace(t) {
     g.translate(320 + s * 116 + lx * 40, 170 - ly * 26);
     g.rotate(s * face.tilt);
     const h = (s < 0 ? face.h : face.h2) * blink;
-    if (face.arc > 0.5) {
+    if (mood === 'love') {
+      g.translate(0, -4);
+      heart(g, 52 * blink * (1 + Math.sin(t * 9) * 0.07));
+    } else if (face.arc > 0.5) {
       g.lineWidth = 28;
       g.beginPath();
       g.arc(0, 30, 46, Math.PI * 1.08, Math.PI * 1.92);
@@ -64,9 +70,25 @@ function drawFace(t) {
         g.beginPath();
         g.ellipse(14, -h * 0.24, 12, 14, 0, 0, 7);
         g.fill();
+        if (mood === 'shy') { // ışıldayan gözler
+          g.beginPath();
+          g.arc(-14, h * 0.22, 8, 0, 7);
+          g.fill();
+        }
       }
     }
     g.restore();
+    if (face.blush > 0.05) { // al yanaklar
+      g.save();
+      g.globalAlpha = face.blush * 0.85;
+      g.shadowBlur = 0;
+      g.fillStyle = '#ff5c9d';
+      g.beginPath();
+      g.ellipse(320 + s * 212 + lx * 34, 268 - ly * 20, 46, 26, 0, 0, 7);
+      g.fill();
+      g.restore();
+    }
+    g.fillStyle = color;
   }
   g.save();
   g.translate(320 + lx * 30, 316 - ly * 18);
@@ -357,26 +379,26 @@ function scene() {
     drawFace(t);
     tex.needsUpdate = true;
     shell.color.lerp(tint.set(SKINS[skin]), 0.05);
-    const e = t - since, shake = Math.exp(-e * 1.6) * a, m = mood;
+    const e = t - since, shake = Math.exp(-e * 1.6) * a, m = mood, glad = m === 'win' || m === 'love';
     // Parçalar robotun ekrandaki tabanına düşer: dikeyde kâğıdın üst kenarı, yatayda podyum
     const broken = wreck.step(t, dt, Math.max(-1.5, (tall && s * 4.3 > high ? 2.35 : 2.15) - high / Math.max(0.01, s)), Math.max(1.2, wide / Math.max(0.01, s) / 2 - 0.2));
     if (mood === 'broken' && !broken) { const next = after || 'idle'; after = ''; BOT.mood2(next); }
     lean = mix(lean, wreck.tilt, 0.2);
     if (!wreck.has('head')) head.rotation.set(-ly * 0.24 + (m === 'lose' ? 0.12 : 0), lx * 0.42 - place.x * 0.04 + (m === 'lose' ? Math.sin(t * 26) * 0.2 * shake : 0),
-      -lx * 0.05 + (m === 'think' ? 0.1 + Math.sin(t * 1.7) * 0.03 * a : m === 'win' ? Math.sin(t * 9) * 0.11 * a : 0) + lean);
-    bot.position.y = Math.sin(t * 1.8) * 0.045 * a + (m === 'win' ? Math.abs(Math.sin(t * 6.5)) * 0.2 * a : 0);
+      -lx * 0.05 + (m === 'shy' ? 0.13 + Math.sin(t * 2.4) * 0.06 * a : m === 'think' ? 0.1 + Math.sin(t * 1.7) * 0.03 * a : glad ? Math.sin(t * 9) * 0.11 * a : 0) + lean);
+    bot.position.y = Math.sin(t * 1.8) * 0.045 * a + (glad ? Math.abs(Math.sin(t * 6.5)) * 0.2 * a : 0);
     if (!broken) bot.position.x = bot.rotation.z = 0;
-    bot.rotation.y = lx * 0.12 + (m === 'win' ? Math.max(0, 1 - e / 0.8) ** 2 * Math.PI * 2 * a : 0);
+    bot.rotation.y = lx * 0.12 + (glad ? Math.max(0, 1 - e / 0.8) ** 2 * Math.PI * 2 * a : 0);
     if (!wreck.has('body')) body.rotation.z = Math.sin(t * 1.8) * 0.03 * a;
     if (!wreck.has('antenna')) antenna.rotation.z = Math.sin(t * 3.1) * 0.07 * a + (m === 'lose' ? Math.sin(t * 22) * 0.5 * shake : 0);
     lamp.material.emissiveIntensity = m === 'think' ? 1 + Math.sin(t * 9) * 0.9 : 1.5;
     ring.material.emissive.setRGB(...face.c.map(c => (c / 255) ** 2.2));
     hands.forEach((h, i) => {
       if (wreck.has(i ? 'handR' : 'handL')) return;
-      const side = i ? 1 : -1, p = HANDS[m][Math.min(i, HANDS[m].length - 1)], wave = (m === 'win' ? Math.sin(t * 11 + i * 2) * 0.13 : Math.sin(t * 1.8 + i) * 0.05) * a;
+      const side = i ? 1 : -1, p = HANDS[m][Math.min(i, HANDS[m].length - 1)], wave = (glad ? Math.sin(t * 11 + i * 2) * 0.13 : Math.sin(t * 1.8 + i) * 0.05) * a;
       hand[i].lerp(want.set(side * p[0], p[1] + wave, p[2], side * p[3]), 0.13);
       h.position.set(hand[i].x, hand[i].y, hand[i].z);
-      h.rotation.z = hand[i].w + (m === 'win' ? wave * 2 : 0);
+      h.rotation.z = hand[i].w + (glad ? wave * 2 : 0);
     });
     for (const f of floaters) {
       const depth = (D - f.z) / D;

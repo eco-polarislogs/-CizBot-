@@ -38,6 +38,8 @@ export async function loadBrain(progress = () => {}) {
 }
 export const ready = () => Boolean(net);
 export const seeStrokes = strokes => net.classify(strokes);
+/** Çizilen, Çizbot'un kendisi mi? (0-1) */
+export const looksLikeMe = strokes => net.isMe(strokes);
 export const seeImage = img => net.run(img);
 
 /** ids arasından tahminler: [kelime sırası, olasılık]. Çizim değişmediyse ağ yeniden çalışmaz. */

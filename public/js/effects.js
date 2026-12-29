@@ -5,6 +5,15 @@ const COLORS = ['#2456f5', '#f0306e', '#ffd42e', '#c9b0ff', '#2fe3a1', '#4fc8ff'
 const rnd = (a, b) => a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)];
 let running = false;
 
+/** Ortası (0, 0) olan kalp; boyu yaklaşık 2 x s */
+export function heart(ctx, s) {
+  ctx.beginPath();
+  ctx.moveTo(0, s);
+  ctx.bezierCurveTo(-s * 1.7, -s * 0.1, -s * 0.9, -s * 1.35, 0, -s * 0.45);
+  ctx.bezierCurveTo(s * 0.9, -s * 1.35, s * 1.7, -s * 0.1, 0, s);
+  ctx.fill();
+}
+
 function step() {
   x.clearRect(0, 0, c.width, c.height);
   for (let i = parts.length; i--;) {
@@ -24,6 +33,9 @@ function step() {
       x.rotate(p.r);
       x.scale(1, Math.cos(p.r * 2.3));
       x.fillRect(-p.s, -p.s * 0.6, p.s * 2, p.s * 1.2);
+    } else if (p.kind === 'heart') {
+      x.rotate(Math.sin(p.r) * 0.35);
+      heart(x, p.s);
     } else {
       x.beginPath();
       x.arc(0, 0, p.kind === 'smoke' ? p.s * (2 - p.life) : p.s * p.life, 0, 7);
@@ -56,6 +68,14 @@ export const FX = {
     if (calm) return;
     for (const s of [0, 1]) for (let i = 0; i < 100; i++) parts.push({ kind: 'paper', x: s * innerWidth, y: innerHeight * 0.75, vx: (s ? -1 : 1) * rnd(3, 19), vy: rnd(-21, -7), g: 0.36, life: 2.4, fade: 0.013, s: rnd(5, 10), color: any(COLORS), r: rnd(0, 6), w: rnd(-0.2, 0.2) });
     run();
+  },
+  /** Robotun iki yanından süzülen kalpler (yüzünü örtmez) */
+  hearts([X, Y, size], count = 6) {
+    if (calm) return;
+    for (let i = 0; i < count; i++) setTimeout(() => {
+      parts.push({ kind: 'heart', x: X + (i % 2 ? 1 : -1) * rnd(0.4, 0.75) * size, y: Y + rnd(-0.1, 0.4) * size, vx: rnd(-0.5, 0.5), vy: rnd(-3, -1.6), g: 0, life: 1.5, fade: 0.013, s: Math.max(8, size * rnd(0.03, 0.065)), color: any(['#ff4f9a', '#ff86b8', '#ff2f6e', '#ffffff']), r: rnd(0, 6), w: 0.05 });
+      run();
+    }, i * 90);
   },
   /** Enkazdan tüten ince duman */
   fume([X, Y, size]) {

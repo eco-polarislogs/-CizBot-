@@ -21,6 +21,10 @@ const LINES = {
   broken: ['Ka-fam... ner-de?', 'Sis-tem ha-ta-sı!', 'Vidam! Vidamı gören var mı?', 'Bip... bop... olamaz!', 'Bu sayılmaz, kolum düştü!', '404: Gurur bulunamadı.', 'Şarjım azdı, ondan!'],
   // toparlandıktan sonra
   back: ['Yedek parçam bitmez benim!', 'Bir daha dağılmam. Galiba.', 'Şanslıydınız, o kadar.', 'Bu sefer ciddiyim.'],
+  // biri onu çiziyor
+  shy: ['Dur... beni mi çiziyorsun?', 'Aaa! Bu ben miyim?', 'Bir dakika... o anten benim antenim!'],
+  loved: ['Beni çizmişsin! Vidalarım eridi!', 'İlk kez biri beni çizdi. Çok mutluyum!', 'Ne kadar yakışıklıyım! Teşekkür ederim!', 'Bunu kalbime... yani işlemcime kaydettim!'],
+  notme: ['Tüh, heveslenmiştim. Neyse, bakayım.', 'Değil miyim? Kablolarım burkuldu. Peki, bakayım.'],
   // maçı robot kazandı
   champion: ['İnsanlık 0, vidalar 1!', 'Dünyayı bana bırakın artık.', 'Rövanş ister misiniz? Yine yenerim.', 'Müzede sizin için yer ayırttım.'],
 };
